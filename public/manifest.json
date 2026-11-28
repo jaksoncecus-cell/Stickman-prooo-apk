@@ -1,0 +1,10 @@
+{
+  "name": "Stickman Pro Combat",
+  "short_name": "Stickman Pro",
+  "description": "Stickman fighting game with 21 ranked tiers, 23 fighters, AI difficulties up to Absolute Rank, and Dual Ultimates.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#050507",
+  "theme_color": "#050507"
+}

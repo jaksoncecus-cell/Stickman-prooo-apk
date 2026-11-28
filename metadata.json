@@ -1,0 +1,8 @@
+{
+  "name": "Stickman Pro Combat",
+  "description": "Physics-based 2D stickman fighting game with dynamic combos, skeletal animation, and CPU AI sparring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

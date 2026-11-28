@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stickman Pro Combat</string>
+    <string name="loading_subtitle">INITIALIZING ARENA...</string>
+    <string name="exit_dialog_title">LEAVE ARENA?</string>
+    <string name="exit_dialog_message">Your unlocked fighters, coins, and rank progress are saved on this device.</string>
+    <string name="exit_dialog_confirm">Exit Game</string>
+    <string name="exit_dialog_cancel">Keep Fighting</string>
+    <string name="error_load_title">ARENA LOAD ERROR</string>
+    <string name="error_load_retry">Reload Arena</string>
+</resources>
