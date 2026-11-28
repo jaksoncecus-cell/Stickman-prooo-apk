@@ -549,9 +549,11 @@ export const OPPONENT_CHARACTERS: CharacterArchetype[] = [
   { id: 'narutorage1', name: 'Naruto Rage One', color: '#ef4444', specialty: '1400 HP · All-Fours Beast Crawl · Chakra Arm & Ninja Storm Ults', title: 'One-Tailed Kyuubi Cloak · Feral Ninja Storm' },
   { id: 'narutokurama', name: 'Naruto Kurama Mode', color: '#facc15', specialty: '1550 HP · Evolving Kurama Avatar · 8 Cinematic Ultimates', title: 'Nine-Tails Chakra Sovereign · 8 Evolving Ultimates' },
   { id: 'beachdude', name: 'Beach Dude', color: '#06b6d4', specialty: '1280 HP · Barrel Wave Surf, Tropical Cyclone & Solar Meteor', title: 'Summer Wind Chapter 1 · Pro Surfer' },
+  { id: 'legomanspeed', name: 'Lego Man Speed', color: '#D01012', specialty: '1320 HP · Scarlet Speedforce LEGO Minifigure & Brick Tornado', title: 'LEGO Universe S2 · Scarlet Speedforce Builder' },
 ];
 
 export const NEWER_BOT_CHARACTER_IDS = [
+  'legomanspeed',
   'beachdude',
   'gungirl',
   'warrior',
@@ -612,6 +614,7 @@ export const ALL_BOT_CHARACTER_IDS = [
   'legoman',
   'legoman2',
   'legoman3',
+  'legomanspeed',
   'gangster',
   'galaxyman',
   'elemental',
@@ -634,6 +637,7 @@ export function pickBotCharacterId(rand: number = Math.random()): BotPlayableCha
 export const WATER_BOT_CHARACTER_IDS: readonly BotPlayableCharacterId[] = ['waterboy'];
 
 export const POWERHOUSE_BOT_CHARACTER_IDS: readonly BotPlayableCharacterId[] = [
+  'legomanspeed',
   'beachdude',
   'legoman',
   'legoman2',
@@ -677,6 +681,7 @@ export const SPAMMY_BOT_CHARACTER_IDS: readonly BotPlayableCharacterId[] = [
   'galaxyman',
   'mecca',
   'cloner',
+  'legomanspeed',
 ];
 
 const FALLBACK_NON_WATER_POOL: readonly BotPlayableCharacterId[] = ALL_BOT_CHARACTER_IDS.filter(
@@ -745,6 +750,7 @@ export function getCharacterMaxComboHits(characterId: string): number {
     characterId === 'nova' ||
     characterId === 'waterboy' ||
     characterId === 'beachdude' ||
+    characterId === 'legomanspeed' ||
     characterId === 'naruto' ||
     characterId === 'narutorage1' ||
     characterId === 'gangster'
@@ -790,7 +796,8 @@ export function getCharacterKillComboUlt(characterId: string, outerEarthReady = 
     characterId === 'spiderman' ||
     characterId === 'crag' ||
     characterId === 'mecca' ||
-    characterId === 'beachdude'
+    characterId === 'beachdude' ||
+    characterId === 'legomanspeed'
   ) {
     return 'ultimate_4';
   }
@@ -1147,6 +1154,7 @@ export function generateRandomOpponent(
   const isLegoMan = playableId === 'legoman';
   const isLegoMan2 = playableId === 'legoman2';
   const isLegoMan3 = playableId === 'legoman3';
+  const isLegoManSpeed = playableId === 'legomanspeed';
   const isGangster = playableId === 'gangster';
   const isGunGirl = playableId === 'gungirl';
   const isWarrior = playableId === 'warrior';
@@ -1191,6 +1199,8 @@ export function generateRandomOpponent(
       ? 'Elemental'
       : isGangster
       ? 'Gangster'
+      : isLegoManSpeed
+      ? 'Lego Man Speed'
       : isLegoMan3
       ? 'Lego Man 3 Audacity'
       : isLegoMan2
@@ -1262,6 +1272,8 @@ export function generateRandomOpponent(
       ? '#d97706'
       : isGangster
       ? '#f59e0b'
+      : isLegoManSpeed
+      ? '#D01012'
       : isLegoMan3
       ? '#fde047'
       : isLegoMan2
@@ -1333,6 +1345,8 @@ export function generateRandomOpponent(
       ? '1350 HP · Huge Boulder Attacks & Outer Earth Zoom'
       : isGangster
       ? '1350 HP · 7 Mafia Idles · Tommy Gun Burst & 4 Syndicate Ults'
+      : isLegoManSpeed
+      ? '1320 HP · Scarlet Speedforce LEGO Combo, Volt Bolt & Brick Tornado'
       : isLegoMan3
       ? '1650 HP · 12 Animated Moods · Goofy OP Prop M1 & 5 Mental Crush Ults'
       : isLegoMan2
@@ -1402,6 +1416,8 @@ export function generateRandomOpponent(
       ? 'Furious Starlight Sovereign · Floats'
       : isElemental
       ? 'Ancient Earth Elemental · Outer Earth Zoom'
+      : isLegoManSpeed
+      ? 'LEGO Universe S2 · Scarlet Speedforce Builder'
       : isLegoMan3
       ? 'Goofy Master Builder · 5 Mental Crush Ultimates'
       : isLegoMan2

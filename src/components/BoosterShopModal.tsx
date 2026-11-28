@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Coins, Crown, Flame, Magnet, ShoppingBag, Sparkles, Waves, X, Zap } from 'lucide-react';
+import { Blocks, Check, Coins, Crown, Flame, Magnet, ShoppingBag, Sparkles, Waves, X, Zap } from 'lucide-react';
 import {
   BOOSTER_CATALOG,
   BoosterId,
@@ -15,6 +15,7 @@ import {
 } from '../game/boosters';
 import { soundFx } from '../game/soundEffects';
 import { isSummerWindActive } from '../game/summerWindEvent';
+import { isLegoUniverseLive } from '../game/legoUniverseEvent';
 import { DopamineBurst } from './DopamineBurst';
 
 interface BoosterShopModalProps {
@@ -319,6 +320,8 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -327,7 +330,7 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#021424]/82 backdrop-blur-sm select-none box-border"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#060d1a]/86 backdrop-blur-sm select-none box-border"
           style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx + 12}px` } : undefined}
         >
           <motion.div
@@ -338,13 +341,21 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className="relative w-full max-w-4xl sw-ocean-glass rounded-2xl border-2 border-cyan-300/45 p-4 sm:p-5 shadow-2xl text-white max-h-[92dvh] overflow-y-auto overflow-x-hidden"
+            className={`relative w-full max-w-4xl p-4 sm:p-5 text-white max-h-[92dvh] overflow-y-auto overflow-x-hidden ${
+              isLegoLive
+                ? 'lego-brick-card rounded-xl'
+                : 'sw-ocean-glass rounded-2xl border-2 border-cyan-300/45 shadow-2xl'
+            }`}
           >
+            {isLegoLive && (
+              <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-3" />
+            )}
+
             <DopamineBurst
               triggerKey={buyBurstKey}
               label="BOOSTER ARMED!"
               sublabel={lastBoughtLabel}
-              accent="aqua"
+              accent={isLegoLive ? 'gold' : 'aqua'}
               particleCount={24}
               radius={135}
             />
@@ -353,31 +364,35 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Match Booster Shop"
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100 flex items-center justify-center transition-colors cursor-pointer z-10"
+              className={`absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer z-10 ${
+                isLegoLive
+                  ? 'lego-brick-dark text-white hover:bg-[#F5CD2F] hover:text-slate-950'
+                  : 'bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100'
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cyan-300/20 pb-3.5 pr-8">
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5 pr-8 ${isLegoLive ? 'border-[#1e3a6d]' : 'border-cyan-300/20'}`}>
               <div>
-                <div className="flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest text-amber-300">
-                  <Waves className="w-3.5 h-3.5 text-cyan-300" />
+                <div className="flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest text-[#F5CD2F]">
+                  {isLegoLive ? <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" /> : <Waves className="w-3.5 h-3.5 text-cyan-300" />}
                   <span>STACK UP TO {MAX_EQUIPPED_BOOSTERS} PER RANKED MATCH · ~30K–135K C WINS</span>
                 </div>
                 <h2
                   id="booster-shop-title"
-                  className="font-display font-black italic text-2xl sm:text-3xl uppercase tracking-wide text-white leading-none mt-1 drop-shadow-[0_2px_10px_rgba(6,182,212,0.35)]"
+                  className="font-display font-black italic text-2xl sm:text-3xl uppercase tracking-wide text-white leading-none mt-1"
                 >
-                  SUMMER SURGE BOOSTERS
+                  {isLegoLive ? 'LEGO POWER BRICK BOOSTERS' : 'SUMMER SURGE BOOSTERS'}
                 </h2>
               </div>
 
-              <div className="flex items-center gap-2 bg-[#041f33]/90 border border-amber-300/50 rounded-xl px-3.5 py-1.5 shrink-0">
-                <Coins className="w-4 h-4 text-amber-300" />
+              <div className={`flex items-center gap-2 px-3.5 py-1.5 shrink-0 ${isLegoLive ? 'lego-brick-yellow rounded-lg text-slate-950' : 'bg-[#041f33]/90 border border-amber-300/50 rounded-xl'}`}>
+                <Coins className={`w-4 h-4 ${isLegoLive ? 'text-slate-950' : 'text-amber-300'}`} />
                 <div className="font-num leading-none">
-                  <div className="text-[9px] text-cyan-200/75 uppercase">WALLET</div>
-                  <div className="text-sm font-black text-amber-300 tabular-nums">
+                  <div className={`text-[9px] uppercase ${isLegoLive ? 'text-slate-800 font-bold' : 'text-cyan-200/75'}`}>WALLET</div>
+                  <div className={`text-sm font-black tabular-nums ${isLegoLive ? 'text-slate-950' : 'text-amber-300'}`}>
                     {coins.toLocaleString()}
                   </div>
                 </div>
@@ -385,10 +400,10 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
             </div>
 
             {/* Active Synergy Telemetry Strip */}
-            <div className="mt-3 p-3 rounded-xl bg-[#052942]/90 border border-cyan-300/30 flex flex-wrap items-center justify-between gap-2 text-xs font-num">
+            <div className={`mt-3 p-3 flex flex-wrap items-center justify-between gap-2 text-xs font-num ${isLegoLive ? 'lego-brick-dark rounded-lg' : 'rounded-xl bg-[#052942]/90 border border-cyan-300/30'}`}>
               <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="text-cyan-100">
+                <Zap className="w-4 h-4 text-[#F5CD2F] shrink-0" />
+                <span className="text-slate-100">
                   ACTIVE LOADOUT:{' '}
                   <strong className="text-white">
                     {equippedIds.length}/{MAX_EQUIPPED_BOOSTERS} SLOTS
@@ -396,8 +411,8 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-2 tabular-nums">
-                <span className="text-amber-300 font-black">{estimate.totalMultiplier}X INCOME</span>
-                <span className="text-cyan-300/45">·</span>
+                <span className="text-[#F5CD2F] font-black">{estimate.totalMultiplier}X INCOME</span>
+                <span className="opacity-45">·</span>
                 <span className="text-emerald-300 font-black">
                   EST. WIN PAYOUT: ~{estimate.estimatedTotalCoins.toLocaleString()} C
                 </span>
@@ -408,10 +423,10 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
               <motion.div
                 initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`mt-3 p-2.5 rounded-xl border text-xs font-num font-black uppercase text-center ${
+                className={`mt-3 p-2.5 rounded-lg border-2 text-xs font-num font-black uppercase text-center ${
                   flashIsError
-                    ? 'bg-rose-950/75 border-rose-400/60 text-rose-200'
-                    : 'bg-emerald-950/75 border-emerald-400/60 text-emerald-200'
+                    ? 'bg-rose-950/85 border-rose-400 text-rose-100'
+                    : 'bg-emerald-950/85 border-emerald-400 text-emerald-100'
                 }`}
               >
                 {flashMessage}
@@ -431,10 +446,10 @@ export const BoosterShopModal: React.FC<BoosterShopModalProps> = ({
                     key={booster.id}
                     whileHover={{ y: -2 }}
                     transition={{ duration: 0.14 }}
-                    className={`relative overflow-hidden p-3.5 rounded-xl border flex flex-col justify-between gap-3 ${
-                      isEquipped
-                        ? 'bg-[#083857]/95'
-                        : 'sw-sun-card'
+                    className={`relative overflow-hidden p-3.5 flex flex-col justify-between gap-3 ${
+                      isLegoLive
+                        ? `rounded-lg border-2 ${isEquipped ? 'bg-[#122647]' : 'lego-brick-dark'}`
+                        : `rounded-xl border ${isEquipped ? 'bg-[#083857]/95' : 'sw-sun-card'}`
                     }`}
                     style={
                       isEquipped

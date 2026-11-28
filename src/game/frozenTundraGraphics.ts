@@ -1,6 +1,7 @@
 import { GraphicsQuality, getGraphicsQualityConfig } from './graphicsSettings';
 import { ArenaMapId } from './maps';
 import { drawMiyagiDojoPreviewThumbnail } from './miyagiDojoGraphics';
+import { drawLegoWorldPreviewThumbnail } from './legoWorldGraphics';
 
 export interface FrozenSnowflake {
   x: number;
@@ -515,6 +516,10 @@ export function drawMapPreviewThumbnail(
   height: number
 ): void {
   ctx.clearRect(0, 0, width, height);
+  if (mapId === 'lego_world') {
+    drawLegoWorldPreviewThumbnail(ctx, width, height);
+    return;
+  }
   if (mapId === 'miyagi_dojo') {
     drawMiyagiDojoPreviewThumbnail(ctx, width, height);
     return;

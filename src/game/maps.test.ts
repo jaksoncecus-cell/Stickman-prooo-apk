@@ -24,43 +24,42 @@ import {
   getMiyagiDojoDebrisBudget,
 } from './miyagiDojoGraphics.ts';
 
-test("Arena map registry includes Classic Arena, Frozen Tundra, and NEW Miyagi-Do's Dojo", () => {
+test("Arena map registry includes Classic Arena, Frozen Tundra, Miyagi-Do's Dojo, and NEW Lego Man World", () => {
   assert.equal(DEFAULT_ARENA_MAP_ID, 'classic');
-  assert.equal(ARENA_MAP_LIST.length, 3);
+  assert.equal(ARENA_MAP_LIST.length, 4);
   assert.equal(isValidArenaMapId('classic'), true);
   assert.equal(isValidArenaMapId('frozen_tundra'), true);
   assert.equal(isValidArenaMapId('miyagi_dojo'), true);
+  assert.equal(isValidArenaMapId('lego_world'), true);
   assert.equal(isValidArenaMapId('invalid_map'), false);
 
   assert.equal(ARENA_MAPS.classic.isNew, false);
   assert.equal(ARENA_MAPS.frozen_tundra.isNew, true);
   assert.equal(ARENA_MAPS.miyagi_dojo.isNew, true);
+  assert.equal(ARENA_MAPS.lego_world.isNew, true);
   assert.equal(getArenaMapConfig('frozen_tundra').name, 'Frozen Tundra');
   assert.equal(getArenaMapConfig('miyagi_dojo').name, "Miyagi-Do's Dojo");
+  assert.equal(getArenaMapConfig('lego_world').name, 'Lego Man World');
   assert.ok(
-    ARENA_MAPS.frozen_tundra.aiVoteWeight > ARENA_MAPS.classic.aiVoteWeight * 3,
-    'Frozen Tundra must carry significantly higher AI vote weight than Classic'
-  );
-  assert.ok(
-    ARENA_MAPS.miyagi_dojo.aiVoteWeight > ARENA_MAPS.frozen_tundra.aiVoteWeight,
-    "Newest Miyagi-Do's Dojo map should carry highest AI vote weight"
+    ARENA_MAPS.lego_world.aiVoteWeight > ARENA_MAPS.miyagi_dojo.aiVoteWeight,
+    'Newest Lego Man World map should carry highest AI vote weight'
   );
 });
 
-test("AI ranked map voting strongly favors new maps (Miyagi-Do's Dojo & Frozen Tundra)", () => {
+test('AI ranked map voting strongly favors new maps (Lego Man World, Miyagi-Do Dojo, Frozen Tundra)', () => {
   let newMapCount = 0;
-  let miyagiCount = 0;
+  let legoWorldCount = 0;
   const samples = 500;
   for (let i = 0; i < samples; i++) {
     const roll = i / samples;
     const picked = pickAiMapVote(() => roll);
     if (picked !== 'classic') newMapCount++;
-    if (picked === 'miyagi_dojo') miyagiCount++;
+    if (picked === 'lego_world') legoWorldCount++;
   }
   const newShare = newMapCount / samples;
-  const miyagiShare = miyagiCount / samples;
+  const legoShare = legoWorldCount / samples;
   assert.ok(newShare >= 0.85, `Expected AI to vote for new maps >= 85%, got ${(newShare * 100).toFixed(1)}%`);
-  assert.ok(miyagiShare >= 0.5, `Expected AI to favor Miyagi-Do's Dojo >= 50%, got ${(miyagiShare * 100).toFixed(1)}%`);
+  assert.ok(legoShare >= 0.45, `Expected AI to favor Lego Man World >= 45%, got ${(legoShare * 100).toFixed(1)}%`);
 });
 
 test('Ranked map voting makes your vote win most ties while giving AI deciding ties in some matches', () => {

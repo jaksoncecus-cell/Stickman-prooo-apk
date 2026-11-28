@@ -318,6 +318,35 @@ class SoundEngine {
       this.tone(n, n * 1.04, 0.14, idx % 2 === 0 ? 'triangle' : 'sine', 0.085, idx * 0.045);
     });
   }
+
+  public playScratchFoil(): void {
+    this.noiseBurst(0.055, 2900, 0.09, 0);
+    this.tone(920, 1480, 0.07, 'sine', 0.075, 0.01);
+  }
+
+  public playPiggySmash(): void {
+    this.noiseBurst(0.18, 1200, 0.16, 0);
+    this.tone(240, 75, 0.16, 'triangle', 0.16, 0);
+    [783.99, 987.77, 1318.51, 1567.98, 2093.0].forEach((n, idx) => {
+      this.tone(n, n * 1.03, 0.14, 'sine', 0.085, 0.05 + idx * 0.045);
+    });
+  }
+
+  public playBrickSnap(): void {
+    this.tone(420, 880, 0.045, 'square', 0.05, 0);
+    this.tone(1120, 1280, 0.05, 'triangle', 0.07, 0.03);
+  }
+
+  public playLootOrbCollect(): void {
+    this.tone(1046.5, 1318.51, 0.06, 'sine', 0.09, 0);
+    this.tone(1567.98, 2093.0, 0.12, 'triangle', 0.09, 0.05);
+  }
+
+  public playFeverActivate(): void {
+    [440, 554.37, 659.25, 880, 1108.73].forEach((n, idx) => {
+      this.tone(n, n * 1.08, 0.15, 'sawtooth', 0.065, idx * 0.035);
+    });
+  }
 }
 
 export const soundFx = new SoundEngine();

@@ -432,6 +432,21 @@ const FIGHTER_THEMES: Partial<Record<CharacterId, FighterVisualTheme>> = {
       4: 'SOLAR [N]',
     },
   },
+  legomanspeed: {
+    code: 'LSPD',
+    primary: '#D01012',
+    secondary: '#F5CD2F',
+    glow: 'rgba(245, 205, 47, 0.62)',
+    textOnPrimary: '#ffffff',
+    badgeText: 'LEGO S2 · 4 ULTS',
+    shortTrait: 'Flash Speedforce + LEGO Bricks',
+    ultSlotLabels: {
+      1: 'VOLT BRCK [C]',
+      2: 'MIRAGE [V]',
+      3: 'TORNADO [B]',
+      4: 'INF PNCH [N]',
+    },
+  },
 };
 
 export function getFighterTheme(charOrId: CharacterConfig | CharacterId): FighterVisualTheme {

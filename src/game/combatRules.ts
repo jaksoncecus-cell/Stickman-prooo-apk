@@ -3361,6 +3361,84 @@ export function calculateHitReaction(reactionType: string, fromDir: number): Hit
     damage = 56;
     color = '#ef4444';
     isHeavy = true;
+  } else if (reactionType === 'legospeed_hit_1') {
+    velX = fromDir * 4;
+    velY = 0;
+    damage = 12;
+    color = '#F5CD2F';
+    isHeavy = false;
+  } else if (reactionType === 'legospeed_hit_2') {
+    velX = fromDir * 5;
+    velY = -1;
+    damage = 14;
+    color = '#ef4444';
+    isHeavy = false;
+  } else if (reactionType === 'legospeed_hit_3') {
+    velX = fromDir * 7;
+    velY = -2;
+    damage = 18;
+    color = '#F5CD2F';
+    isHeavy = false;
+  } else if (reactionType === 'legospeed_hit_4') {
+    velX = fromDir * 24;
+    velY = -6;
+    damage = 24;
+    color = '#38bdf8';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_hit_5') {
+    velX = fromDir * 42;
+    velY = -9;
+    damage = 32;
+    color = '#ef4444';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_far_bolt') {
+    velX = fromDir * 26;
+    velY = -7;
+    damage = 26;
+    color = '#F5CD2F';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_uppercut') {
+    velX = fromDir * 9;
+    velY = -34;
+    damage = 28;
+    color = '#F5CD2F';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_ult1_cannon') {
+    velX = fromDir * 48;
+    velY = -16;
+    damage = 145;
+    color = '#F5CD2F';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_ult2_slash') {
+    velX = fromDir * 3;
+    velY = -1.5;
+    damage = 21;
+    color = '#ef4444';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_ult2_crater') {
+    velX = fromDir * 36;
+    velY = -24;
+    damage = 78;
+    color = '#F5CD2F';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_ult3_tick') {
+    velX = fromDir * 1.5;
+    velY = -2.5;
+    damage = 18;
+    color = '#F5CD2F';
+    isHeavy = false;
+  } else if (reactionType === 'legospeed_ult3_finish') {
+    velX = fromDir * 46;
+    velY = -22;
+    damage = 95;
+    color = '#ef4444';
+    isHeavy = true;
+  } else if (reactionType === 'legospeed_ult4_punch') {
+    velX = fromDir * 60;
+    velY = -24;
+    damage = 215;
+    color = '#ffffff';
+    isHeavy = true;
   }
 
   return { damage, velX, velY, color, isHeavy };
@@ -3410,6 +3488,7 @@ export const ELEMENTAL_FAR_M1_COOLDOWN_FRAMES = 84; // 1.4 seconds at 60fps
 export const NOVA_FAR_M1_COOLDOWN_FRAMES = 78; // 1.3 seconds at 60fps
 export const WATERBOY_FAR_M1_COOLDOWN_FRAMES = 72; // 1.2 seconds at 60fps
 export const BEACHDUDE_FAR_M1_COOLDOWN_FRAMES = 68; // 1.13 seconds at 60fps
+export const LEGOSPEED_FAR_M1_COOLDOWN_FRAMES = 62; // ~1.03 seconds at 60fps
 export const ELEMENTAL_OUTER_EARTH_COOLDOWN_FRAMES = 1080; // 18 seconds independent cooldown (no meter needed)
 
 export function canUseElementalOuterEarth(outerEarthCooldown: number): boolean {
@@ -3553,6 +3632,7 @@ export function computeFighterMaxHp(characterId: string): number {
   if (characterId === 'tentacle2' || characterId === 'narutorage1') return 1400;
   if (characterId === 'legoman' || characterId === 'elemental' || characterId === 'gangster') return 1350;
   if (characterId === 'legoman2' || characterId === 'beachdude') return 1280 + (characterId === 'legoman2' ? 20 : 0);
+  if (characterId === 'legomanspeed') return 1320;
   if (characterId === 'tentacle' || characterId === 'warrior' || characterId === 'nova' || characterId === 'naruto') return 1250;
   if (characterId === 'titan' || characterId === 'galaxyman' || characterId === 'waterboy') return 1200;
   if (characterId === 'lightning2' || characterId === 'spiderman' || characterId === 'boxer' || characterId === 'gungirl' || characterId === 'monkeyking') return 1150;
@@ -3603,6 +3683,11 @@ export function applyHorizontalFriction(velX: number, state: string, isAirborne:
     state === 'beachdude_ult2_vortex' ||
     state === 'beachdude_ult3_tsunami' ||
     state === 'beachdude_ult4_meteor' ||
+    state === 'far_m1_legospeed' ||
+    state === 'legospeed_ult1_cannon' ||
+    state === 'legospeed_ult2_mirage' ||
+    state === 'legospeed_ult3_vortex' ||
+    state === 'legospeed_ult4_infinite' ||
     state === 'tentacle2_ult3_webmatrix' ||
     state === 'tentacle2_ult4_orbitaldrop' ||
     state === 'far_m1_naruto' ||
@@ -3903,6 +3988,7 @@ const OFFENSIVE_STATE_PREFIXES = [
   'lego_',
   'lego2_',
   'lego3_',
+  'legospeed_',
   'gangster_',
   'galaxy_',
   'elemental_',

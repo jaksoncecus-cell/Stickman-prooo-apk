@@ -98,6 +98,33 @@ import { Homepage } from './components/Homepage';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CharacterInfoModal } from './components/CharacterInfoModal';
 import { PostMatchModal } from './components/PostMatchModal';
+import { ArcadeGrindModal } from './components/ArcadeGrindModal';
+import { LegoUniverseModal } from './components/LegoUniverseModal';
+import {
+  AddictingHubState,
+  BountyContract,
+  loadAddictingHubState,
+  startNewScratchCard,
+  scratchCardTile,
+  smashPiggyVault,
+  claimHourlySupplyDrop,
+  claimBountyContract,
+  recordMatchAddictingProgress,
+} from './game/addictingFeatures';
+import {
+  LegoUniverseEventState,
+  LegoCountdownSnapshot,
+  isLegoUniverseLive,
+  LEGO_EVENT_SEASON_LABEL,
+  LEGO_EVENT_TITLE,
+  loadLegoEventState,
+  computeLegoCountdownSnapshot,
+  shouldAutoDeployLegoUpdate,
+  activateLegoUniverseUpdate,
+  toggleLegoPreviewMode,
+  stackLegoTeaserBrick,
+  claimLegoPrelaunchGift,
+} from './game/legoUniverseEvent';
 import {
   PlayerProfile,
   loadProfile,
@@ -831,6 +858,31 @@ import {
   getOrBuildMiyagiDojoCache,
   drawMiyagiDojoWorldStage,
 } from './game/miyagiDojoGraphics';
+import {
+  LegoWorldBgCache,
+  LegoWorldState,
+  createLegoWorldState,
+  resetLegoWorldState,
+  stepLegoWorldState,
+  getOrBuildLegoWorldCache,
+  drawLegoWorldStage,
+} from './game/legoWorldGraphics';
+import {
+  LEGOSPEED_SCALE,
+  LEGOSPEED_COMBO_MAX_HITS,
+  LEGOSPEED_COMBO_WINDOW_FRAMES,
+  LEGOSPEED_FAR_M1_COOLDOWN_FRAMES,
+  LEGOSPEED_UPPERCUT_SPEC,
+  getLegoSpeedComboStepSpec,
+  LegoSpeedBrickBolt,
+  LegoSpeedVfxState,
+  createLegoSpeedVfxState,
+  resetLegoSpeedVfxState,
+  stepLegoSpeedVfx,
+  drawLegoSpeedWorldVfx,
+  spawnLegoSpeedBrickExplosion,
+  drawFullLegoManSpeedCanvas,
+} from './game/legoSpeedGraphics';
 import { RankedMapVoteModal } from './components/RankedMapVoteModal';
 import { getFighterTheme } from './components/fighterTheme';
 import { DailyRewardsHubModal } from './components/DailyRewardsHubModal';
@@ -987,8 +1039,10 @@ export default function App() {
     mapId?: ArenaMapId;
     rankedOpponent?: ReturnType<typeof generateRandomOpponent>;
   } | null>(null);
-  const [activeMapId, setActiveMapId] = useState<ArenaMapId>('classic');
-  const activeMapIdRef = useRef<ArenaMapId>('classic');
+  const [activeMapId, setActiveMapId] = useState<ArenaMapId>(() =>
+    isLegoUniverseLive() ? 'lego_world' : 'classic'
+  );
+  const activeMapIdRef = useRef<ArenaMapId>(isLegoUniverseLive() ? 'lego_world' : 'classic');
   activeMapIdRef.current = activeMapId;
   const [showRankedMapVote, setShowRankedMapVote] = useState<boolean>(false);
   const [rankedVoteOpponent, setRankedVoteOpponent] = useState<ReturnType<typeof generateRandomOpponent> | null>(null);
@@ -999,6 +1053,8 @@ export default function App() {
   const frozenTundraBgCacheRef = useRef<FrozenTundraBgCache | null>(null);
   const miyagiDojoBgCacheRef = useRef<MiyagiDojoBgCache | null>(null);
   const miyagiDojoStateRef = useRef<MiyagiDojoState>(createMiyagiDojoState(1280, 60));
+  const legoWorldBgCacheRef = useRef<LegoWorldBgCache | null>(null);
+  const legoWorldStateRef = useRef<LegoWorldState>(createLegoWorldState(1280, 60));
   const matchArenaRef = useRef<HTMLDivElement | null>(null);
 
   const activeLightningBeamRef = useRef<LightningBeam | null>(null);
@@ -1187,6 +1243,8 @@ export default function App() {
   const beachDudeCycloneRef = useRef<BeachDudeCycloneVortex | null>(null);
   const beachDudeSolarMeteorRef = useRef<BeachDudeSolarBoardMeteor | null>(null);
   const beachDudeVfxIdRef = useRef<number>(1);
+  const legoSpeedVfxRef = useRef<LegoSpeedVfxState>(createLegoSpeedVfxState());
+  const legoSpeedBoltOwnersRef = useRef<WeakMap<LegoSpeedBrickBolt, boolean>>(new WeakMap());
   const narutoKunaiRef = useRef<NarutoKunaiProjectile[]>([]);
   const narutoClonesRef = useRef<NarutoShadowClone[]>([]);
   const narutoSmokeRef = useRef<NarutoSmokePuff[]>([]);
@@ -1257,6 +1315,11 @@ export default function App() {
     purpleShardsEarned?: number;
     diamondShardsEarned?: number;
     blueprintDroppedId?: CharacterId;
+    piggyCoinsAdded?: number;
+    piggyShardsAdded?: number;
+    scratchTicketsEarned?: number;
+    newlyReadyBounties?: BountyContract[];
+    orbsCollectedInMatch?: number;
   }>({ won: false, rewards: null });
 
   const [retention, setRetention] = useState<RetentionState>(() => loadRetentionState());
@@ -1267,6 +1330,21 @@ export default function App() {
   const [showSupplyWheel, setShowSupplyWheel] = useState<boolean>(false);
   const [showVictoryCrate, setShowVictoryCrate] = useState<boolean>(false);
   const [showBoosterShop, setShowBoosterShop] = useState<boolean>(false);
+  const [addictingHub, setAddictingHub] = useState<AddictingHubState>(() => loadAddictingHubState());
+  const addictingHubRef = useRef<AddictingHubState>(addictingHub);
+  addictingHubRef.current = addictingHub;
+  const [showArcadeModal, setShowArcadeModal] = useState<boolean>(false);
+  const [arcadeInitialTab, setArcadeInitialTab] = useState<'scratch' | 'piggy' | 'bounties'>('scratch');
+  const [legoEvent, setLegoEvent] = useState<LegoUniverseEventState>(() => loadLegoEventState());
+  const legoEventRef = useRef<LegoUniverseEventState>(legoEvent);
+  legoEventRef.current = legoEvent;
+  const [legoSnapshot, setLegoSnapshot] = useState<LegoCountdownSnapshot>(() =>
+    computeLegoCountdownSnapshot(loadLegoEventState())
+  );
+  const isLegoUiActive = isLegoUniverseLive() || legoSnapshot.isLegoThemeActive;
+  const isLegoUiActiveRef = useRef<boolean>(isLegoUiActive);
+  isLegoUiActiveRef.current = isLegoUiActive;
+  const [showLegoModal, setShowLegoModal] = useState<boolean>(false);
   const [sfxMuted, setSfxMuted] = useState<boolean>(() => soundFx.isMuted());
 
   const maxComboRef = useRef<number>(0);
@@ -1280,6 +1358,22 @@ export default function App() {
   const comboMilestoneAnnouncedRef = useRef<number>(0);
   const matchComboCoinBonusRef = useRef<number>(0);
   const clutchAnnouncedRef = useRef<boolean>(false);
+  const arenaLootOrbsRef = useRef<
+    {
+      id: number;
+      x: number;
+      y: number;
+      vx: number;
+      phase: number;
+      kind: 'coin' | 'purple_shard' | 'hyper_star';
+      amount: number;
+      life: number;
+    }[]
+  >([]);
+  const nextLootOrbSpawnFrameRef = useRef<number>(180);
+  const lootOrbIdRef = useRef<number>(1);
+  const orbsCollectedInMatchRef = useRef<number>(0);
+  const matchLootCoinsRef = useRef<number>(0);
   const damagePopupsRef = useRef<DamagePopup[]>([]);
   const impactRingsRef = useRef<ImpactRing[]>([]);
   const impactFlashRef = useRef<{ alpha: number; color: string }>({ alpha: 0, color: '#fbbf24' });
@@ -1804,6 +1898,178 @@ export default function App() {
     setRetention(nextRet);
     retentionRef.current = nextRet;
     return { success: true, cost: res.cost, quantityAdded: res.quantityAdded };
+  }, []);
+
+  // Background Season 2 Chapter 1 LEGO Universe 24h / 3PM / Overtime Countdown
+  useEffect(() => {
+    const tick = () => {
+      const now = Date.now();
+      let cur = legoEventRef.current;
+      if (shouldAutoDeployLegoUpdate(cur, now)) {
+        cur = activateLegoUniverseUpdate(cur);
+        legoEventRef.current = cur;
+        setLegoEvent(cur);
+      }
+      setLegoSnapshot(computeLegoCountdownSnapshot(cur, now));
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const grantShards = useCallback((addPurple: number, addDiamond: number) => {
+    if (addPurple <= 0 && addDiamond <= 0) return;
+    const nextWallet = applyShardRewards(shardWalletRef.current, {
+      purpleShardsEarned: addPurple,
+      diamondShardsEarned: addDiamond,
+    });
+    shardWalletRef.current = nextWallet;
+    setShardWallet(nextWallet);
+  }, []);
+
+  const grantSpinTokens = useCallback((tokens: number) => {
+    if (tokens <= 0) return;
+    const cur = retentionRef.current;
+    const nextRet: RetentionState = {
+      ...cur,
+      spinTokens: cur.spinTokens + tokens,
+    };
+    saveRetentionState(nextRet);
+    retentionRef.current = nextRet;
+    setRetention(nextRet);
+  }, []);
+
+  const handleStartScratchCard = useCallback(() => {
+    const res = startNewScratchCard(addictingHubRef.current);
+    if (res.started) {
+      addictingHubRef.current = res.nextState;
+      setAddictingHub(res.nextState);
+    }
+    return { started: res.started, reason: res.reason };
+  }, []);
+
+  const handleScratchTile = useCallback(
+    (index: number) => {
+      const res = scratchCardTile(addictingHubRef.current, index);
+      if (res.changed) {
+        addictingHubRef.current = res.nextState;
+        setAddictingHub(res.nextState);
+      }
+      const card = res.nextState.activeScratchCard;
+      if (res.justResolved && card) {
+        if (card.payoutCoins > 0) grantExtraCoinsAndXp(card.payoutCoins, 0);
+        if (card.payoutPurpleShards > 0 || card.payoutDiamondShards > 0) {
+          grantShards(card.payoutPurpleShards, card.payoutDiamondShards);
+        }
+        if (card.payoutSpinTokens > 0) {
+          grantSpinTokens(card.payoutSpinTokens);
+        }
+      }
+      return {
+        changed: res.changed,
+        justResolved: res.justResolved,
+        payoutCoins: card?.payoutCoins ?? 0,
+        payoutPurpleShards: card?.payoutPurpleShards ?? 0,
+        payoutDiamondShards: card?.payoutDiamondShards ?? 0,
+        payoutSpinTokens: card?.payoutSpinTokens ?? 0,
+        matchedSymbol: card?.matchedSymbol ?? null,
+      };
+    },
+    [grantExtraCoinsAndXp, grantShards, grantSpinTokens]
+  );
+
+  const handleSmashPiggy = useCallback(() => {
+    const res = smashPiggyVault(addictingHubRef.current);
+    if (res.smashed) {
+      addictingHubRef.current = res.nextState;
+      setAddictingHub(res.nextState);
+      if (res.coinsAwarded > 0) grantExtraCoinsAndXp(res.coinsAwarded, 0);
+      if (res.purpleShardsAwarded > 0) grantShards(res.purpleShardsAwarded, 0);
+    }
+    return {
+      smashed: res.smashed,
+      coinsAwarded: res.coinsAwarded,
+      purpleShardsAwarded: res.purpleShardsAwarded,
+      reason: res.reason,
+    };
+  }, [grantExtraCoinsAndXp, grantShards]);
+
+  const handleClaimHourlyDrop = useCallback(() => {
+    const res = claimHourlySupplyDrop(addictingHubRef.current);
+    if (res.claimed) {
+      addictingHubRef.current = res.nextState;
+      setAddictingHub(res.nextState);
+      grantExtraCoinsAndXp(res.coinsAwarded, 0);
+      grantShards(res.purpleShardsAwarded, 0);
+    }
+    return {
+      claimed: res.claimed,
+      coinsAwarded: res.coinsAwarded,
+      purpleShardsAwarded: res.purpleShardsAwarded,
+      scratchTicketsAwarded: res.scratchTicketsAwarded,
+    };
+  }, [grantExtraCoinsAndXp, grantShards]);
+
+  const handleClaimBounty = useCallback(
+    (bountyId: string) => {
+      const res = claimBountyContract(addictingHubRef.current, bountyId);
+      if (res.claimed) {
+        addictingHubRef.current = res.nextState;
+        setAddictingHub(res.nextState);
+        grantExtraCoinsAndXp(res.coinsAwarded, 0);
+        grantShards(res.purpleShardsAwarded, 0);
+      }
+      return {
+        claimed: res.claimed,
+        coinsAwarded: res.coinsAwarded,
+        purpleShardsAwarded: res.purpleShardsAwarded,
+        scratchTicketsAwarded: res.scratchTicketsAwarded,
+      };
+    },
+    [grantExtraCoinsAndXp, grantShards]
+  );
+
+  const handleStackLegoBrick = useCallback(() => {
+    const next = stackLegoTeaserBrick(legoEventRef.current);
+    legoEventRef.current = next;
+    setLegoEvent(next);
+  }, []);
+
+  const handleClaimLegoPrelaunch = useCallback(() => {
+    const res = claimLegoPrelaunchGift(legoEventRef.current);
+    if (res.claimed) {
+      legoEventRef.current = res.nextState;
+      setLegoEvent(res.nextState);
+      grantExtraCoinsAndXp(res.coinsAwarded, 0);
+      grantShards(res.purpleShardsAwarded, 0);
+      const curHub = addictingHubRef.current;
+      const nextHub: AddictingHubState = {
+        ...curHub,
+        scratchTickets: curHub.scratchTickets + res.scratchTicketsAwarded,
+      };
+      addictingHubRef.current = nextHub;
+      setAddictingHub(nextHub);
+    }
+    return {
+      claimed: res.claimed,
+      coinsAwarded: res.coinsAwarded,
+      purpleShardsAwarded: res.purpleShardsAwarded,
+      scratchTicketsAwarded: res.scratchTicketsAwarded,
+    };
+  }, [grantExtraCoinsAndXp, grantShards]);
+
+  const handleToggleLegoPreview = useCallback(() => {
+    const next = toggleLegoPreviewMode(legoEventRef.current);
+    legoEventRef.current = next;
+    setLegoEvent(next);
+    setLegoSnapshot(computeLegoCountdownSnapshot(next));
+  }, []);
+
+  const handleDeployLegoNow = useCallback(() => {
+    const next = activateLegoUniverseUpdate(legoEventRef.current);
+    legoEventRef.current = next;
+    setLegoEvent(next);
+    setLegoSnapshot(computeLegoCountdownSnapshot(next));
   }, []);
 
   const resetDisplayDefaults = useCallback(() => {
@@ -3094,6 +3360,32 @@ export default function App() {
         applyArrayCapInPlace(flashAfterimagesRef.current, trailGfx.maxAfterimages);
       }
 
+      // LEGO Man Speed Speedforce Afterimage Trail spawning
+      if (
+        trailGfx.allowTrails &&
+        trailGfx.maxAfterimages > 0 &&
+        this.characterId === 'legomanspeed' &&
+        !this.isKO &&
+        this.animFrame % 2 === 0 &&
+        (this.state === 'run' ||
+          this.state === 'dash' ||
+          this.state.startsWith('punch') ||
+          this.state === 'uppercut' ||
+          this.state === 'far_m1_legospeed' ||
+          this.state.startsWith('legospeed_ult'))
+      ) {
+        legoSpeedVfxRef.current.afterimages.push({
+          x: this.pos.x,
+          y: this.pos.y,
+          dir: this.dir,
+          life: this.state === 'dash' || this.state.startsWith('legospeed_ult') ? 0.95 : 0.65,
+          maxLife: this.state === 'dash' || this.state.startsWith('legospeed_ult') ? 0.95 : 0.65,
+          tint: this.animFrame % 4 === 0 ? '#F5CD2F' : '#D01012',
+          lean: this.state === 'dash' ? 0.42 : this.state === 'run' ? 0.24 : 0.08,
+        });
+        applyArrayCapInPlace(legoSpeedVfxRef.current.afterimages, trailGfx.maxAfterimages);
+      }
+
       // Lightning V2 Apex Storm God Afterimages (1.34x scale)
       if (
         trailGfx.allowTrails &&
@@ -3413,6 +3705,11 @@ export default function App() {
           'narutokurama_ult6_truthseeker',
           'narutokurama_ult7_cataclysm',
           'narutokurama_ult8_ashura',
+          'far_m1_legospeed',
+          'legospeed_ult1_cannon',
+          'legospeed_ult2_mirage',
+          'legospeed_ult3_vortex',
+          'legospeed_ult4_infinite',
         ].includes(this.state)
       ) {
         this.state = 'idle';
@@ -3496,8 +3793,10 @@ export default function App() {
         this.state.startsWith('narutorage1_') ||
         this.state === 'far_m1_narutorage1' ||
         this.state.startsWith('narutokurama_') ||
-        this.state === 'far_m1_narutokurama';
-      const rate = isBoxer && isAttacking ? 0.56 : isMonkeyKing2 && isAttacking ? 0.52 : isMonkeyKing && isAttacking ? 0.48 : (isWarrior || isGunGirl) && isAttacking ? 0.44 : isTitan && isAttacking ? 0.32 : isWarrior2 && isAttacking ? 0.24 : isAttacking ? 0.28 : 0.22;
+        this.state === 'far_m1_narutokurama' ||
+        this.state.startsWith('legospeed_') ||
+        this.state === 'far_m1_legospeed';
+      const rate = isBoxer && isAttacking ? 0.56 : isMonkeyKing2 && isAttacking ? 0.52 : isMonkeyKing && isAttacking ? 0.48 : (isWarrior || isGunGirl || this.characterId === 'legomanspeed') && isAttacking ? 0.44 : isTitan && isAttacking ? 0.32 : isWarrior2 && isAttacking ? 0.24 : isAttacking ? 0.28 : 0.22;
       this.angles.body += (this.targetAngles.body - this.angles.body) * rate;
       this.angles.head += (this.targetAngles.head - this.angles.head) * rate;
 
@@ -3550,7 +3849,7 @@ export default function App() {
             this.state = 'dash';
             this.animFrame = 0;
             this.invulnerableTimer = 28;
-            const dSpeed = this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'legoman3' ? 30 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
+            const dSpeed = this.characterId === 'legomanspeed' ? 44 : this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'legoman3' ? 30 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
             this.vel.x = -this.dir * dSpeed;
             this.dashCooldown = 35;
             keys.dash = false;
@@ -3575,7 +3874,7 @@ export default function App() {
       }
 
       // Allow attack-canceling into Breakout Evade (or Stickman Pro V2's FREE Flow Phantom Step combo-extender!)
-      const isAttacking = ['punch_1', 'punch_2', 'punch_3', 'punch_4', 'punch_5', 'punch_6', 'kick_4', 'uppercut', 'slam_down', 'white2_ground_bounce', 'far_m1_warrior', 'warrior_ground_bounce', 'far_m1_warrior2', 'warrior2_ground_bounce', 'aimbot_ground_bounce', 'far_m1_gungirl', 'far_m1_monkeyking', 'monkeyking_fly_spin', 'far_m1_monkeyking2', 'monkeyking2_acro_dive', 'far_m1_legoman2', 'far_m1_legoman3', 'far_m1_gangster', 'far_m1_nova', 'far_m1_waterboy', 'far_m1_beachdude', 'far_m1_naruto', 'far_m1_narutorage1', 'far_m1_narutokurama'].includes(this.state);
+      const isAttacking = ['punch_1', 'punch_2', 'punch_3', 'punch_4', 'punch_5', 'punch_6', 'kick_4', 'uppercut', 'slam_down', 'white2_ground_bounce', 'far_m1_warrior', 'warrior_ground_bounce', 'far_m1_warrior2', 'warrior2_ground_bounce', 'aimbot_ground_bounce', 'far_m1_gungirl', 'far_m1_monkeyking', 'monkeyking_fly_spin', 'far_m1_monkeyking2', 'monkeyking2_acro_dive', 'far_m1_legoman2', 'far_m1_legoman3', 'far_m1_legospeed', 'far_m1_gangster', 'far_m1_nova', 'far_m1_waterboy', 'far_m1_beachdude', 'far_m1_naruto', 'far_m1_narutorage1', 'far_m1_narutokurama'].includes(this.state);
       const flowOpp = p2Ref.current;
       const canWhite2FlowStep =
         this.characterId === 'white2' &&
@@ -3643,7 +3942,7 @@ export default function App() {
           this.state = 'dash';
           this.animFrame = 0;
           this.invulnerableTimer = 28;
-          const dSpeed = this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'legoman3' ? 30 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
+          const dSpeed = this.characterId === 'legomanspeed' ? 44 : this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'legoman3' ? 30 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
           this.vel.x = -this.dir * dSpeed;
           this.dashCooldown = 35;
           keys.dash = false;
@@ -3867,6 +4166,11 @@ export default function App() {
         'narutokurama_ult6_truthseeker',
         'narutokurama_ult7_cataclysm',
         'narutokurama_ult8_ashura',
+        'far_m1_legospeed',
+        'legospeed_ult1_cannon',
+        'legospeed_ult2_mirage',
+        'legospeed_ult3_vortex',
+        'legospeed_ult4_infinite',
       ].includes(this.state);
 
       if (isBusy) return;
@@ -4072,13 +4376,13 @@ export default function App() {
         this.state = 'idle';
         this.vel.x = 0;
       } else if (keys.left) {
-        const baseRunSpeed = this.gumSwordActive ? 5.5 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 12.6 : 10.6) : this.characterId === 'crag' ? 6.0 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 6.4 : this.characterId === 'elemental' ? 7.4 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 10.6 : 8.2) : this.characterId === 'lightning' ? 11 : this.characterId === 'narutokurama' ? 10.8 : this.characterId === 'lightning2' ? 10.6 : this.characterId === 'spiderman' ? 10.4 : this.characterId === 'narutorage1' ? 10.3 : this.characterId === 'white2' ? (this.kineticDomainTimer > 0 ? 11.4 : 9.8) : this.characterId === 'superman' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'beachdude' ? 9.8 : this.characterId === 'qattara' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'aimbot' ? 9.6 : this.characterId === 'dragon2' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 9.4 : this.characterId === 'tentacle2' || this.characterId === 'gangster' ? 9.2 : this.characterId === 'mecca' ? 9.0 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 8.8 : this.characterId === 'bubblegum2' ? 8.8 : this.characterId === 'tentacle' ? 8.4 : this.characterId === 'master' ? 8.2 : this.characterId === 'titan' ? 8.6 : 8);
+        const baseRunSpeed = this.gumSwordActive ? 5.5 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 12.6 : 10.6) : this.characterId === 'legomanspeed' ? 11.4 : this.characterId === 'crag' ? 6.0 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 6.4 : this.characterId === 'elemental' ? 7.4 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 10.6 : 8.2) : this.characterId === 'lightning' ? 11 : this.characterId === 'narutokurama' ? 10.8 : this.characterId === 'lightning2' ? 10.6 : this.characterId === 'spiderman' ? 10.4 : this.characterId === 'narutorage1' ? 10.3 : this.characterId === 'white2' ? (this.kineticDomainTimer > 0 ? 11.4 : 9.8) : this.characterId === 'superman' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'beachdude' ? 9.8 : this.characterId === 'qattara' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'aimbot' ? 9.6 : this.characterId === 'dragon2' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 9.4 : this.characterId === 'tentacle2' || this.characterId === 'gangster' ? 9.2 : this.characterId === 'mecca' ? 9.0 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 8.8 : this.characterId === 'bubblegum2' ? 8.8 : this.characterId === 'tentacle' ? 8.4 : this.characterId === 'master' ? 8.2 : this.characterId === 'titan' ? 8.6 : 8);
         const runSpeed = this.customBuild && !this.gumSwordActive ? computeCustomBuildStats(this.customBuild).moveSpeed : baseRunSpeed;
         this.vel.x = -runSpeed;
         this.dir = -1;
         this.state = 'run';
       } else if (keys.right) {
-        const baseRunSpeed = this.gumSwordActive ? 5.5 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 12.6 : 10.6) : this.characterId === 'crag' ? 6.0 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 6.4 : this.characterId === 'elemental' ? 7.4 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 10.6 : 8.2) : this.characterId === 'lightning' ? 11 : this.characterId === 'narutokurama' ? 10.8 : this.characterId === 'lightning2' ? 10.6 : this.characterId === 'spiderman' ? 10.4 : this.characterId === 'narutorage1' ? 10.3 : this.characterId === 'white2' ? (this.kineticDomainTimer > 0 ? 11.4 : 9.8) : this.characterId === 'superman' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'beachdude' ? 9.8 : this.characterId === 'qattara' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'aimbot' ? 9.6 : this.characterId === 'dragon2' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 9.4 : this.characterId === 'tentacle2' || this.characterId === 'gangster' ? 9.2 : this.characterId === 'mecca' ? 9.0 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 8.8 : this.characterId === 'bubblegum2' ? 8.8 : this.characterId === 'tentacle' ? 8.4 : this.characterId === 'master' ? 8.2 : this.characterId === 'titan' ? 8.6 : 8);
+        const baseRunSpeed = this.gumSwordActive ? 5.5 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 12.6 : 10.6) : this.characterId === 'legomanspeed' ? 11.4 : this.characterId === 'crag' ? 6.0 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 6.4 : this.characterId === 'elemental' ? 7.4 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 10.6 : 8.2) : this.characterId === 'lightning' ? 11 : this.characterId === 'narutokurama' ? 10.8 : this.characterId === 'lightning2' ? 10.6 : this.characterId === 'spiderman' ? 10.4 : this.characterId === 'narutorage1' ? 10.3 : this.characterId === 'white2' ? (this.kineticDomainTimer > 0 ? 11.4 : 9.8) : this.characterId === 'superman' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'beachdude' ? 9.8 : this.characterId === 'qattara' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'aimbot' ? 9.6 : this.characterId === 'dragon2' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' ? 9.4 : this.characterId === 'tentacle2' || this.characterId === 'gangster' ? 9.2 : this.characterId === 'mecca' ? 9.0 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 8.8 : this.characterId === 'bubblegum2' ? 8.8 : this.characterId === 'tentacle' ? 8.4 : this.characterId === 'master' ? 8.2 : this.characterId === 'titan' ? 8.6 : 8);
         const runSpeed = this.customBuild && !this.gumSwordActive ? computeCustomBuildStats(this.customBuild).moveSpeed : baseRunSpeed;
         this.vel.x = runSpeed;
         this.dir = 1;
@@ -4171,7 +4475,7 @@ export default function App() {
           this.aiHitsTakenInCombo = 0;
           this.aiHitstunFrames = 0;
           this.aiBreakoutLockout = isTrueGod ? 70 : isAbsolute ? 95 : isKratos ? 115 : 150;
-          const dSpeed = this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
+          const dSpeed = this.characterId === 'legomanspeed' ? 44 : this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : (this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'elemental' ? 27 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'crag' ? 24 : 28);
           this.vel.x = escapeDir * dSpeed;
           this.dashCooldown = aiProf.dashCooldownAfterBreakout;
           this.aiDecisionTimer = Math.min(aiProf.decisionDelayAfterBreakout, 6);
@@ -4391,6 +4695,11 @@ export default function App() {
         'narutokurama_ult6_truthseeker',
         'narutokurama_ult7_cataclysm',
         'narutokurama_ult8_ashura',
+        'far_m1_legospeed',
+        'legospeed_ult1_cannon',
+        'legospeed_ult2_mirage',
+        'legospeed_ult3_vortex',
+        'legospeed_ult4_infinite',
       ].includes(this.state);
       if (isBusy) return;
 
@@ -4495,7 +4804,8 @@ export default function App() {
         narutoRage1ArmsRef.current.some(arm => arm.ownerIsPlayer && arm.phase === 'extend' && isProjectileThreateningAi(arm.x + arm.dir * arm.reach, arm.dir * arm.speed, this.pos.x, 210)) ||
         narutoKuramaArmsRef.current.some(arm => arm.ownerIsPlayer && arm.phase === 'extend' && isProjectileThreateningAi(arm.x + arm.dir * arm.reach, arm.dir * arm.speed, this.pos.x, 220)) ||
         narutoKuramaOrbsRef.current.some(orb => orb.ownerIsPlayer && isProjectileThreateningAi(orb.x, orb.vx, this.pos.x, 240)) ||
-        monkeyKing2ProjectilesRef.current.some(p => p.ownerIsPlayer && isProjectileThreateningAi(p.x, p.vx, this.pos.x, 240))
+        monkeyKing2ProjectilesRef.current.some(p => p.ownerIsPlayer && isProjectileThreateningAi(p.x, p.vx, this.pos.x, 240)) ||
+        legoSpeedVfxRef.current.bolts.some(b => legoSpeedBoltOwnersRef.current.get(b) && isProjectileThreateningAi(b.x, b.vx, this.pos.x, 230))
       );
       if (!anyCutsceneRefActive && (hasBubbleNear || hasPackNear || hasOtherPlayerProjectileNear) && this.dashCooldown <= 0) {
         if (Math.random() < aiProf.dodgeChance) {
@@ -4558,7 +4868,7 @@ export default function App() {
           'galaxyman', 'cloner', 'qattara', 'dragon2', 'lightning2', 'spiderman',
           'legoman2', 'legoman3', 'gangster', 'bubblegum2', 'crag', 'boxer',
           'white2', 'mech', 'mecca', 'tentacle', 'tentacle2', 'warrior',
-          'warrior2', 'gungirl', 'monkeyking', 'monkeyking2', 'light',
+          'warrior2', 'gungirl', 'monkeyking', 'monkeyking2', 'light', 'legomanspeed',
         ].includes(this.characterId);
         const farM1Ready = hasFarM1Kit && this.farM1Cooldown <= 0;
 
@@ -4625,7 +4935,7 @@ export default function App() {
           return;
         }
         const baseWalk = aiProf.walkSpeed;
-        const walkSpeed = this.characterId === 'crag' ? Math.max(4.6, baseWalk - 1.2) : this.characterId === 'warrior2' ? Math.max(4.8, baseWalk - 1.1) : this.characterId === 'legoman' ? Math.max(5.0, baseWalk - 1.0) : this.characterId === 'narutokurama' ? baseWalk + 1.2 : baseWalk + 0.6;
+        const walkSpeed = this.characterId === 'crag' ? Math.max(4.6, baseWalk - 1.2) : this.characterId === 'warrior2' ? Math.max(4.8, baseWalk - 1.1) : this.characterId === 'legoman' ? Math.max(5.0, baseWalk - 1.0) : this.characterId === 'legomanspeed' ? baseWalk + 1.4 : this.characterId === 'narutokurama' ? baseWalk + 1.2 : baseWalk + 0.6;
         this.state = 'run';
         this.vel.x = this.dir * walkSpeed;
         return;
@@ -4668,7 +4978,7 @@ export default function App() {
                 : roll < 0.8
                 ? 'ultimate_4'
                 : 'ultimate_5';
-          } else if (this.characterId === 'spiderman' || this.characterId === 'crag' || this.characterId === 'mecca' || this.characterId === 'tentacle' || this.characterId === 'monkeyking' || this.characterId === 'legoman' || this.characterId === 'legoman2' || this.characterId === 'warrior' || this.characterId === 'aimbot' || this.characterId === 'naruto' || this.characterId === 'narutorage1' || this.characterId === 'gangster' || this.characterId === 'beachdude') {
+          } else if (this.characterId === 'spiderman' || this.characterId === 'crag' || this.characterId === 'mecca' || this.characterId === 'tentacle' || this.characterId === 'monkeyking' || this.characterId === 'legoman' || this.characterId === 'legoman2' || this.characterId === 'legomanspeed' || this.characterId === 'warrior' || this.characterId === 'aimbot' || this.characterId === 'naruto' || this.characterId === 'narutorage1' || this.characterId === 'gangster' || this.characterId === 'beachdude') {
             const roll = Math.random();
             ultType =
               roll < 0.25
@@ -4718,6 +5028,14 @@ export default function App() {
 
       // Beach Dude Far M1 Barrel Wave Crescent AI
       if (this.characterId === 'beachdude' && absDist > 130 && this.farM1Cooldown <= 0 && Math.random() < diff.attackAggression * 0.5) {
+        this.startAction('punch');
+        const [minDelay, maxDelay] = diff.aiReactionDelay;
+        this.aiDecisionTimer = minDelay + Math.random() * (maxDelay - minDelay);
+        return;
+      }
+
+      // Lego Man Speed Far M1 Speed-Brick Bolt AI
+      if (this.characterId === 'legomanspeed' && absDist > 130 && this.farM1Cooldown <= 0 && Math.random() < diff.attackAggression * 0.52) {
         this.startAction('punch');
         const [minDelay, maxDelay] = diff.aiReactionDelay;
         this.aiDecisionTimer = minDelay + Math.random() * (maxDelay - minDelay);
@@ -5079,7 +5397,7 @@ export default function App() {
 
       // Walk in
       const baseWalk = aiProf.walkSpeed;
-      const walkSpeed = this.characterId === 'crag' ? Math.max(4.0, baseWalk - 1.2) : this.characterId === 'warrior2' ? Math.max(4.1, baseWalk - 1.1) : this.characterId === 'legoman' ? Math.max(4.4, baseWalk - 1.0) : this.characterId === 'elemental' ? Math.max(5.0, baseWalk - 0.6) : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? baseWalk + 1.8 : baseWalk) : this.characterId === 'monkeyking2' ? baseWalk + (this.monkeyKing2TransformTimer > 0 ? 2.2 : 1.1) : this.characterId === 'narutokurama' ? baseWalk + 1.2 : this.characterId === 'narutorage1' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'nova' ? baseWalk + 0.9 : this.characterId === 'legoman2' ? baseWalk + 0.8 : this.characterId === 'warrior' ? baseWalk + 0.6 : this.characterId === 'titan' ? baseWalk + 1.4 : baseWalk;
+      const walkSpeed = this.characterId === 'crag' ? Math.max(4.0, baseWalk - 1.2) : this.characterId === 'warrior2' ? Math.max(4.1, baseWalk - 1.1) : this.characterId === 'legoman' ? Math.max(4.4, baseWalk - 1.0) : this.characterId === 'elemental' ? Math.max(5.0, baseWalk - 0.6) : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? baseWalk + 1.8 : baseWalk) : this.characterId === 'monkeyking2' ? baseWalk + (this.monkeyKing2TransformTimer > 0 ? 2.2 : 1.1) : this.characterId === 'legomanspeed' ? baseWalk + 1.5 : this.characterId === 'narutokurama' ? baseWalk + 1.2 : this.characterId === 'narutorage1' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'nova' ? baseWalk + 0.9 : this.characterId === 'legoman2' ? baseWalk + 0.8 : this.characterId === 'warrior' ? baseWalk + 0.6 : this.characterId === 'titan' ? baseWalk + 1.4 : baseWalk;
       if (absDist > 105) {
         this.state = 'run';
         this.vel.x = this.dir * walkSpeed;
@@ -5504,6 +5822,16 @@ export default function App() {
           this.executeBeachDudeUlt2Cyclone(opp);
         } else if (opp) {
           this.executeBeachDudeUlt1BarrelBlitz(opp);
+        }
+      } else if (charId === 'legomanspeed') {
+        if (isUlt4 && opp) {
+          this.executeLegoSpeedUlt4InfinitePunch(opp);
+        } else if (isUlt3 && opp) {
+          this.executeLegoSpeedUlt3BrickTornado(opp);
+        } else if (isUlt2 && opp) {
+          this.executeLegoSpeedUlt2MirageBlitz(opp);
+        } else {
+          this.executeLegoSpeedUlt1VoltCannon();
         }
       } else if (charId === 'naruto') {
         if (isUlt4 && opp) {
@@ -7131,6 +7459,45 @@ export default function App() {
           }
         }
 
+        // Lego Man Speed Far M1: Speed-Brick Volt Blitz (> 130px, 1.03s CD)
+        if (this.characterId === 'legomanspeed') {
+          const opp = this.isPlayer ? p2Ref.current : p1Ref.current;
+          const dist = opp ? Math.abs(opp.pos.x - this.pos.x) : 0;
+          if (dist > 130) {
+            if (this.farM1Cooldown <= 0) {
+              if (opp && !opp.isKO) this.dir = opp.pos.x >= this.pos.x ? 1 : -1;
+              this.state = 'far_m1_legospeed';
+              this.animFrame = 0;
+              this.farM1Cooldown = LEGOSPEED_FAR_M1_COOLDOWN_FRAMES;
+              showFloatingText('SPEED-BRICK VOLT BOLT!');
+              screenShakeRef.current = Math.max(screenShakeRef.current, 12);
+              const bolt: LegoSpeedBrickBolt = {
+                x: this.pos.x + this.dir * 46,
+                y: this.pos.y - 62,
+                vx: this.dir * 27,
+                vy: 0,
+                dir: this.dir,
+                rot: 0,
+                life: 54,
+                maxLife: 54,
+                color: this.animFrame % 2 === 0 ? '#D01012' : '#F5CD2F',
+                hitDealt: false,
+              };
+              legoSpeedBoltOwnersRef.current.set(bolt, this.isPlayer);
+              legoSpeedVfxRef.current.bolts.push(bolt);
+              spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, this.pos.x + this.dir * 42, this.pos.y - 62, this.dir, 6, false);
+              setTimeout(() => {
+                if (this.state === 'far_m1_legospeed') this.state = 'idle';
+              }, 215);
+              return;
+            } else {
+              const secsRemaining = Math.max(1, Math.ceil(this.farM1Cooldown / 60));
+              showFloatingText(`SPEED-BOLT IN ${secsRemaining}s`);
+              return;
+            }
+          }
+        }
+
         // Naruto Far M1 Check: (> 130px) Throw spinning Kunai & Demon Wind Shuriken (1.2s CD)
         if (this.characterId === 'naruto') {
           const opp = this.isPlayer ? p2Ref.current : p1Ref.current;
@@ -7285,6 +7652,8 @@ export default function App() {
             ? LEGO2_COMBO_MAX_HITS
             : (this.characterId === 'legoman3')
             ? LEGO3_COMBO_MAX_HITS
+            : (this.characterId === 'legomanspeed')
+            ? LEGOSPEED_COMBO_MAX_HITS
             : (this.characterId === 'gangster')
             ? GANGSTER_COMBO_MAX_HITS
             : (this.characterId === 'elemental')
@@ -7303,7 +7672,7 @@ export default function App() {
           this.aimbotSnapCooldown = Math.max(this.aimbotSnapCooldown, AIMBOT_SNAP_DASH_COOLDOWN_FRAMES);
         }
         this.comboIndex = (this.comboIndex + 1) % maxComboHits;
-        this.comboTimer = this.characterId === 'aimbot' ? AIMBOT_COMBO_WINDOW_FRAMES : this.characterId === 'white2' || this.characterId === 'legoman' ? LEGO_COMBO_WINDOW_FRAMES : this.characterId === 'legoman2' ? LEGO2_COMBO_WINDOW_FRAMES : this.characterId === 'legoman3' ? LEGO3_COMBO_WINDOW_FRAMES : this.characterId === 'gangster' ? GANGSTER_COMBO_WINDOW_FRAMES : this.characterId === 'warrior2' ? WARRIOR2_COMBO_WINDOW_FRAMES : this.characterId === 'galaxyman' ? GALAXY_COMBO_WINDOW_FRAMES : this.characterId === 'elemental' ? ELEMENTAL_COMBO_WINDOW_FRAMES : this.characterId === 'nova' ? NOVA_COMBO_WINDOW_FRAMES : this.characterId === 'waterboy' ? WATERBOY_COMBO_WINDOW_FRAMES : this.characterId === 'beachdude' ? BEACHDUDE_COMBO_WINDOW_FRAMES : this.characterId === 'naruto' ? NARUTO_COMBO_WINDOW_FRAMES : this.characterId === 'narutorage1' ? NARUTO_RAGE1_COMBO_WINDOW_FRAMES : this.characterId === 'narutokurama' ? NARUTOKURAMA_COMBO_WINDOW_FRAMES : this.characterId === 'monkeyking2' ? 95 : this.characterId === 'spiderman' || this.characterId === 'boxer' || this.characterId === 'tentacle' || this.characterId === 'tentacle2' || this.characterId === 'warrior' || this.characterId === 'monkeyking' ? 85 : this.characterId === 'bubblegum2' || this.characterId === 'crag' ? 75 : 55;
+        this.comboTimer = this.characterId === 'aimbot' ? AIMBOT_COMBO_WINDOW_FRAMES : this.characterId === 'legomanspeed' ? LEGOSPEED_COMBO_WINDOW_FRAMES : this.characterId === 'white2' || this.characterId === 'legoman' ? LEGO_COMBO_WINDOW_FRAMES : this.characterId === 'legoman2' ? LEGO2_COMBO_WINDOW_FRAMES : this.characterId === 'legoman3' ? LEGO3_COMBO_WINDOW_FRAMES : this.characterId === 'gangster' ? GANGSTER_COMBO_WINDOW_FRAMES : this.characterId === 'warrior2' ? WARRIOR2_COMBO_WINDOW_FRAMES : this.characterId === 'galaxyman' ? GALAXY_COMBO_WINDOW_FRAMES : this.characterId === 'elemental' ? ELEMENTAL_COMBO_WINDOW_FRAMES : this.characterId === 'nova' ? NOVA_COMBO_WINDOW_FRAMES : this.characterId === 'waterboy' ? WATERBOY_COMBO_WINDOW_FRAMES : this.characterId === 'beachdude' ? BEACHDUDE_COMBO_WINDOW_FRAMES : this.characterId === 'naruto' ? NARUTO_COMBO_WINDOW_FRAMES : this.characterId === 'narutorage1' ? NARUTO_RAGE1_COMBO_WINDOW_FRAMES : this.characterId === 'narutokurama' ? NARUTOKURAMA_COMBO_WINDOW_FRAMES : this.characterId === 'monkeyking2' ? 95 : this.characterId === 'spiderman' || this.characterId === 'boxer' || this.characterId === 'tentacle' || this.characterId === 'tentacle2' || this.characterId === 'warrior' || this.characterId === 'monkeyking' ? 85 : this.characterId === 'bubblegum2' || this.characterId === 'crag' ? 75 : 55;
       } else {
         if (type === 'uppercut' && this.customBuild) {
           this.characterId = this.customBuild.uppercutSourceId;
@@ -7440,6 +7809,14 @@ export default function App() {
           life: 1.0,
           maxLife: 1.0,
         });
+      }
+
+      if (type === 'uppercut' && this.characterId === 'legomanspeed') {
+        this.vel.y = -4;
+        this.vel.x = this.dir * 12;
+        showFloatingText('RISING SPEED-BOLT UPPERCUT!');
+        screenShakeRef.current = 20;
+        spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, this.pos.x + this.dir * 26, this.pos.y - 44, this.dir, 10, true);
       }
 
       if (type === 'uppercut' && this.characterId === 'superman') {
@@ -8556,9 +8933,9 @@ export default function App() {
 
       if (type === 'dash') {
         soundFx.playDash();
-        const dSpeed = this.gumSwordActive ? 22 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 45 : 40) : this.characterId === 'crag' ? 24 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'elemental' ? 29 : this.characterId === 'legoman3' ? 30 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'master' ? 29 : this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'white2' || this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : this.characterId === 'titan' ? 35 : this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : 28);
+        const dSpeed = this.gumSwordActive ? 22 : (this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 45 : 40) : this.characterId === 'legomanspeed' ? 44 : this.characterId === 'crag' ? 24 : this.characterId === 'legoman' || this.characterId === 'warrior2' ? 25 : this.characterId === 'elemental' ? 29 : this.characterId === 'legoman3' ? 30 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 31 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 36 : 31) : this.characterId === 'master' ? 29 : this.characterId === 'lightning' || this.characterId === 'narutokurama' ? 42 : this.characterId === 'lightning2' || this.characterId === 'narutorage1' ? 40 : this.characterId === 'spiderman' ? 39 : this.characterId === 'white2' || this.characterId === 'legoman2' ? 38 : this.characterId === 'qattara' || this.characterId === 'monkeyking' || this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 37 : this.characterId === 'superman' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'aimbot' ? 36 : this.characterId === 'dragon2' || this.characterId === 'mecca' || this.characterId === 'tentacle2' ? 35 : this.characterId === 'titan' ? 35 : this.characterId === 'dragon' || this.characterId === 'gangster' ? 34 : this.characterId === 'bubblegum2' || this.characterId === 'tentacle' ? 33 : 28);
         this.vel.x = this.dir * dSpeed;
-        this.dashCooldown = this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 18 : 22) : this.characterId === 'narutorage1' || this.characterId === 'narutokurama' ? 20 : this.characterId === 'legoman2' ? 24 : this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 26 : this.characterId === 'spiderman' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'gangster' ? 28 : this.characterId === 'white2' || this.characterId === 'warrior' || this.characterId === 'gungirl' ? 30 : this.characterId === 'legoman3' || this.characterId === 'tentacle2' ? 32 : this.characterId === 'aimbot' || this.characterId === 'mecca' || this.characterId === 'tentacle' ? 34 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 28 : 36) : this.characterId === 'bubblegum2' || this.characterId === 'elemental' ? 38 : this.characterId === 'warrior2' ? 44 : this.characterId === 'legoman' ? 46 : this.characterId === 'crag' ? 48 : 45;
+        this.dashCooldown = this.characterId === 'monkeyking2' ? (this.monkeyKing2TransformTimer > 0 ? 18 : 22) : this.characterId === 'legomanspeed' || this.characterId === 'narutorage1' || this.characterId === 'narutokurama' ? 20 : this.characterId === 'legoman2' ? 24 : this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'beachdude' ? 26 : this.characterId === 'spiderman' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'gangster' ? 28 : this.characterId === 'white2' || this.characterId === 'warrior' || this.characterId === 'gungirl' ? 30 : this.characterId === 'legoman3' || this.characterId === 'tentacle2' ? 32 : this.characterId === 'aimbot' || this.characterId === 'mecca' || this.characterId === 'tentacle' ? 34 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 28 : 36) : this.characterId === 'bubblegum2' || this.characterId === 'elemental' ? 38 : this.characterId === 'warrior2' ? 44 : this.characterId === 'legoman' ? 46 : this.characterId === 'crag' ? 48 : 45;
         if (this.characterId === 'monkeyking2') {
           for (let p = 0; p < 10; p++) {
             particlesRef.current.push({
@@ -8626,6 +9003,8 @@ export default function App() {
               size: Math.random() * 4.2 + 2.2,
             });
           }
+        } else if (this.characterId === 'legomanspeed') {
+          spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, this.pos.x - this.dir * 16, this.pos.y - 44, -this.dir, 6, false);
         }
         createDashEffect(this);
         setTimeout(() => {
@@ -8633,7 +9012,7 @@ export default function App() {
             this.state = 'idle';
             this.vel.x = 0;
           }
-        }, this.characterId === 'white2' || this.characterId === 'narutokurama' || this.characterId === 'monkeyking2' ? 140 : this.characterId === 'narutorage1' ? 145 : this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'beachdude' ? 155 : this.characterId === 'spiderman' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'gangster' ? 160 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 165 : this.characterId === 'tentacle2' ? 170 : this.characterId === 'mecca' || this.characterId === 'tentacle' ? 175 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 155 : 185) : this.characterId === 'bubblegum2' || this.characterId === 'elemental' ? 180 : this.characterId === 'legoman3' ? 185 : this.characterId === 'warrior2' ? 205 : this.characterId === 'legoman' ? 210 : this.characterId === 'crag' ? 220 : 200);
+        }, this.characterId === 'legomanspeed' ? 135 : this.characterId === 'white2' || this.characterId === 'narutokurama' || this.characterId === 'monkeyking2' ? 140 : this.characterId === 'narutorage1' ? 145 : this.characterId === 'nova' || this.characterId === 'naruto' || this.characterId === 'legoman2' || this.characterId === 'beachdude' ? 155 : this.characterId === 'spiderman' || this.characterId === 'monkeyking' || this.characterId === 'galaxyman' || this.characterId === 'waterboy' || this.characterId === 'gangster' ? 160 : this.characterId === 'warrior' || this.characterId === 'gungirl' ? 165 : this.characterId === 'tentacle2' ? 170 : this.characterId === 'mecca' || this.characterId === 'tentacle' ? 175 : this.characterId === 'boxer' ? (this.boxerMadnessTimer > 0 ? 155 : 185) : this.characterId === 'bubblegum2' || this.characterId === 'elemental' ? 180 : this.characterId === 'legoman3' ? 185 : this.characterId === 'warrior2' ? 205 : this.characterId === 'legoman' ? 210 : this.characterId === 'crag' ? 220 : 200);
         return;
       }
 
@@ -8656,6 +9035,11 @@ export default function App() {
             ? LEGO3_UPPERCUT_SPEC
             : getLegoMan3ComboStepSpec(Number(this.state.replace('punch_', '')) || 1))
         : null;
+      const legoSpeedSpecForHit = this.characterId === 'legomanspeed'
+        ? (this.state === 'uppercut'
+            ? LEGOSPEED_UPPERCUT_SPEC
+            : getLegoSpeedComboStepSpec(Number(this.state.replace('punch_', '')) || 1))
+        : null;
       const gangsterSpecForHit = this.characterId === 'gangster'
         ? (this.state === 'uppercut'
             ? GANGSTER_UPPERCUT_SPEC
@@ -8672,6 +9056,8 @@ export default function App() {
         ? lego2SpecForHit.hitDelayMs
         : this.characterId === 'legoman3' && lego3SpecForHit
         ? lego3SpecForHit.hitDelayMs
+        : this.characterId === 'legomanspeed' && legoSpeedSpecForHit
+        ? legoSpeedSpecForHit.hitDelayMs
         : this.characterId === 'gangster' && gangsterSpecForHit
         ? gangsterSpecForHit.hitDelayMs
         : this.characterId === 'warrior2' && warrior2SpecForHit
@@ -8800,6 +9186,8 @@ export default function App() {
             ? lego2SpecForHit.rangePx
             : this.characterId === 'legoman3' && lego3SpecForHit
             ? lego3SpecForHit.rangePx
+            : this.characterId === 'legomanspeed' && legoSpeedSpecForHit
+            ? legoSpeedSpecForHit.rangePx
             : this.characterId === 'gangster' && gangsterSpecForHit
             ? gangsterSpecForHit.rangePx
             : this.characterId === 'warrior2' && warrior2SpecForHit
@@ -10596,6 +10984,29 @@ export default function App() {
                   size: Math.random() * 4 + 2,
                 });
               }
+            } else if (this.characterId === 'legomanspeed' && legoSpeedSpecForHit) {
+              reactionType = legoSpeedSpecForHit.damageType;
+              const isBigHit = this.state === 'punch_5' || this.state === 'punch_4' || this.state === 'uppercut';
+              screenShakeRef.current = Math.max(screenShakeRef.current, legoSpeedSpecForHit.screenShake);
+              if (this.state === 'punch_5') {
+                showFloatingText('MACH-10 BRICK BOOM PALM!');
+                targetTimeScaleRef.current = 0.22;
+                setTimeout(() => (targetTimeScaleRef.current = 1.0), 120);
+              }
+              spawnLegoSpeedBrickExplosion(
+                legoSpeedVfxRef.current,
+                opp.pos.x,
+                opp.pos.y - 58,
+                this.dir,
+                isBigHit ? 14 : 7,
+                isBigHit
+              );
+              triggerImpact(
+                opp.pos.x,
+                opp.pos.y - 60,
+                this.state === 'punch_5' ? '#D01012' : '#F5CD2F',
+                isBigHit
+              );
             } else if (this.characterId === 'naruto') {
               if (this.state === 'punch_1') reactionType = 'naruto_taijutsu_1';
               else if (this.state === 'punch_2') reactionType = 'naruto_taijutsu_2';
@@ -10821,6 +11232,8 @@ export default function App() {
         ? lego2SpecForHit.durationMs
         : this.characterId === 'legoman3' && lego3SpecForHit
         ? lego3SpecForHit.durationMs
+        : this.characterId === 'legomanspeed' && legoSpeedSpecForHit
+        ? legoSpeedSpecForHit.durationMs
         : this.characterId === 'gangster' && gangsterSpecForHit
         ? gangsterSpecForHit.durationMs
         : this.characterId === 'warrior2' && warrior2SpecForHit
@@ -10878,14 +11291,14 @@ export default function App() {
         : this.characterId === 'light'
         ? (this.state === 'punch_4' ? 220 : this.state === 'punch_5' ? 340 : this.state === 'uppercut' ? 320 : 160)
         : (this.characterId === 'titan' ? 270 : 300);
-      if (this.characterId !== 'legoman' && this.characterId !== 'legoman2' && this.characterId !== 'legoman3' && this.characterId !== 'gangster' && this.characterId !== 'tentacle2' && this.characterId !== 'warrior2' && this.characterId !== 'aimbot' && this.characterId !== 'elemental' && this.characterId !== 'nova' && this.characterId !== 'waterboy' && this.characterId !== 'beachdude' && this.characterId !== 'naruto' && this.characterId !== 'narutorage1' && this.characterId !== 'narutokurama' && this.characterId !== 'galaxyman' && this.characterId !== 'monkeyking' && this.characterId !== 'monkeyking2' && this.characterId !== 'warrior' && this.characterId !== 'boxer' && this.characterId !== 'mecca' && this.characterId !== 'crag' && this.characterId !== 'bubblegum2' && this.characterId !== 'white2' && this.characterId !== 'spiderman' && this.characterId !== 'master' && this.characterId !== 'light' && this.characterId !== 'lightning' && this.characterId !== 'lightning2' && this.characterId !== 'superman' && this.characterId !== 'mech' && this.characterId !== 'cloner' && this.characterId !== 'qattara' && this.characterId !== 'dragon2') {
+      if (this.characterId !== 'legoman' && this.characterId !== 'legoman2' && this.characterId !== 'legoman3' && this.characterId !== 'legomanspeed' && this.characterId !== 'gangster' && this.characterId !== 'tentacle2' && this.characterId !== 'warrior2' && this.characterId !== 'aimbot' && this.characterId !== 'elemental' && this.characterId !== 'nova' && this.characterId !== 'waterboy' && this.characterId !== 'beachdude' && this.characterId !== 'naruto' && this.characterId !== 'narutorage1' && this.characterId !== 'narutokurama' && this.characterId !== 'galaxyman' && this.characterId !== 'monkeyking' && this.characterId !== 'monkeyking2' && this.characterId !== 'warrior' && this.characterId !== 'crag' && this.characterId !== 'bubblegum2' && this.characterId !== 'white2' && this.characterId !== 'spiderman' && this.characterId !== 'mecca' && this.characterId !== 'master' && this.characterId !== 'light' && this.characterId !== 'lightning' && this.characterId !== 'lightning2' && this.characterId !== 'superman' && this.characterId !== 'mech' && this.characterId !== 'cloner' && this.characterId !== 'qattara' && this.characterId !== 'dragon2') {
         if (this.state === 'punch_3' || this.state === 'kick_4') duration = this.characterId === 'titan' ? 380 : 450;
         if (this.state === 'uppercut') duration = this.characterId === 'titan' ? 440 : 500;
       }
 
       setTimeout(() => {
         if (this.state.startsWith('punch') || this.state === 'kick_4' || this.state === 'uppercut') {
-          if (this.characterId === 'legoman' || this.characterId === 'legoman2' || this.characterId === 'legoman3' || this.characterId === 'gangster' || this.characterId === 'tentacle2' || this.characterId === 'warrior2' || this.characterId === 'aimbot' || this.characterId === 'elemental' || this.characterId === 'nova' || this.characterId === 'waterboy' || this.characterId === 'beachdude' || this.characterId === 'naruto' || this.characterId === 'narutorage1' || this.characterId === 'narutokurama' || this.characterId === 'galaxyman' || this.characterId === 'monkeyking' || this.characterId === 'monkeyking2' || this.characterId === 'warrior' || this.characterId === 'crag' || this.characterId === 'bubblegum2' || this.characterId === 'white2' || this.characterId === 'spiderman' || this.characterId === 'mecca' || (this.state !== 'punch_3' && this.state !== 'punch_5' && this.state !== 'kick_4')) this.state = 'idle';
+          if (this.characterId === 'legoman' || this.characterId === 'legoman2' || this.characterId === 'legoman3' || this.characterId === 'legomanspeed' || this.characterId === 'gangster' || this.characterId === 'tentacle2' || this.characterId === 'warrior2' || this.characterId === 'aimbot' || this.characterId === 'elemental' || this.characterId === 'nova' || this.characterId === 'waterboy' || this.characterId === 'beachdude' || this.characterId === 'naruto' || this.characterId === 'narutorage1' || this.characterId === 'narutokurama' || this.characterId === 'galaxyman' || this.characterId === 'monkeyking' || this.characterId === 'monkeyking2' || this.characterId === 'warrior' || this.characterId === 'crag' || this.characterId === 'bubblegum2' || this.characterId === 'white2' || this.characterId === 'spiderman' || this.characterId === 'mecca' || (this.state !== 'punch_3' && this.state !== 'punch_5' && this.state !== 'kick_4')) this.state = 'idle';
           else {
             setTimeout(() => {
               this.state = 'idle';
@@ -21953,6 +22366,297 @@ export default function App() {
       }, 740);
     }
 
+    // Lego Man Speed Ultimate 1 (Key C): Volt Brick Cannon
+    executeLegoSpeedUlt1VoltCannon() {
+      this.comboIndex = 0;
+      this.state = 'legospeed_ult1_cannon';
+      this.animFrame = 0;
+      this.invulnerableTimer = 85;
+      showFloatingText('VOLT BRICK CANNON!');
+      targetTimeScaleRef.current = 0.25;
+      screenShakeRef.current = 20;
+      spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, this.pos.x, this.pos.y - 56, this.dir, 10, true);
+
+      setTimeout(() => {
+        if (this.isKO) return;
+        this.state = 'legospeed_ult1_cannon';
+        this.animFrame = 0;
+        screenShakeRef.current = 60;
+        targetTimeScaleRef.current = 0.08;
+        setTimeout(() => (targetTimeScaleRef.current = 1.0), 300);
+
+        const { width } = dimensionsRef.current;
+        const opp = this.isPlayer ? p2Ref.current : p1Ref.current;
+
+        legoSpeedVfxRef.current.cannons.push({
+          x1: this.pos.x + this.dir * 38,
+          y1: this.pos.y - 58,
+          x2: this.pos.x + this.dir * width * 1.3,
+          y2: this.pos.y - 58,
+          dir: this.dir,
+          life: 32,
+          maxLife: 32,
+          frame: 0,
+        });
+
+        if (opp && !opp.isKO) {
+          const dx = (opp.pos.x - this.pos.x) * this.dir;
+          if (dx > -60 && dx < width) {
+            opp.takeHit('legospeed_ult1_cannon', this.dir);
+            triggerImpact(opp.pos.x, opp.pos.y - 60, '#F5CD2F', true);
+            spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, opp.pos.y - 60, this.dir, 16, true);
+          }
+        }
+
+        setTimeout(() => {
+          if (this.state === 'legospeed_ult1_cannon') this.state = 'idle';
+        }, 420);
+      }, 300);
+    }
+
+    // Lego Man Speed Ultimate 2 (Key V): Speed-Stud Mirage Blitz
+    executeLegoSpeedUlt2MirageBlitz(opp: Fighter) {
+      this.comboIndex = 0;
+      this.dir = opp.pos.x > this.pos.x ? 1 : -1;
+      this.state = 'legospeed_ult2_mirage';
+      this.animFrame = 0;
+      this.invulnerableTimer = 145;
+      showFloatingText('SPEED-STUD MIRAGE BLITZ!');
+      targetTimeScaleRef.current = 0.28;
+      screenShakeRef.current = 18;
+
+      const { height } = dimensionsRef.current;
+      const floor = height - 160;
+      opp.state = 'stunned';
+      opp.vel.x = 0;
+      opp.vel.y = 0;
+
+      const steps = [
+        { offsetX: -52, offsetY: 0, label: 'BRICK MIRAGE!', color: '#D01012' },
+        { offsetX: 54, offsetY: 0, label: 'GOLD BOLT!', color: '#F5CD2F' },
+        { offsetX: -44, offsetY: -40, label: 'HYPER STUD CUT!', color: '#38BDF8' },
+      ];
+
+      steps.forEach((step, idx) => {
+        setTimeout(() => {
+          if (this.isKO || opp.isKO) return;
+          const prevX = this.pos.x;
+          const prevY = this.pos.y - 55;
+          this.pos.x = opp.pos.x + step.offsetX;
+          this.pos.y = floor + step.offsetY;
+          this.dir = opp.pos.x > this.pos.x ? 1 : -1;
+          this.state = 'legospeed_ult2_mirage';
+          this.animFrame = 0;
+
+          legoSpeedVfxRef.current.mirages.push({
+            x1: prevX,
+            y1: prevY,
+            x2: this.pos.x,
+            y2: this.pos.y - 55,
+            life: 24,
+            maxLife: 24,
+            color: step.color,
+            width: 12,
+          });
+          opp.takeHit('legospeed_ult2_slash', this.dir);
+          showFloatingText(step.label);
+          screenShakeRef.current = 24;
+          triggerImpact(opp.pos.x, opp.pos.y - 60, step.color, true);
+          spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, opp.pos.y - 58, this.dir, 8, false);
+        }, 170 + idx * 200);
+      });
+
+      setTimeout(() => {
+        if (this.isKO) return;
+        this.pos.x = opp.pos.x;
+        this.pos.y = height - 410;
+        this.state = 'uppercut';
+        this.animFrame = 0;
+        showFloatingText('TURBO BRICK APEX!');
+
+        setTimeout(() => {
+          if (this.isKO) return;
+          this.pos.y = floor;
+          this.state = 'legospeed_ult2_mirage';
+          this.animFrame = 0;
+
+          legoSpeedVfxRef.current.impacts.push({
+            x: opp.pos.x,
+            y: floor - 28,
+            dir: this.dir,
+            life: 26,
+            maxLife: 26,
+            radius: 165,
+            color: '#F5CD2F',
+          });
+          if (!opp.isKO) {
+            opp.takeHit('legospeed_ult2_crater', this.dir);
+          }
+          spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, floor - 32, this.dir, 20, true);
+          screenShakeRef.current = 66;
+          targetTimeScaleRef.current = 0.05;
+          setTimeout(() => (targetTimeScaleRef.current = 1.0), 380);
+
+          setTimeout(() => {
+            if (this.state === 'legospeed_ult2_mirage' || this.state === 'uppercut') this.state = 'idle';
+          }, 380);
+        }, 260);
+      }, 820);
+    }
+
+    // Lego Man Speed Ultimate 3 (Key B): Speedforce Brick Tornado
+    executeLegoSpeedUlt3BrickTornado(opp: Fighter) {
+      this.comboIndex = 0;
+      this.dir = opp.pos.x > this.pos.x ? 1 : -1;
+      this.state = 'legospeed_ult3_vortex';
+      this.animFrame = 0;
+      this.invulnerableTimer = 185;
+      showFloatingText('SPEEDFORCE BRICK TORNADO!');
+      targetTimeScaleRef.current = 0.24;
+      screenShakeRef.current = 24;
+      setTimeout(() => (targetTimeScaleRef.current = 1.0), 200);
+
+      const { width, height } = dimensionsRef.current;
+      const floor = height - 160;
+      opp.state = 'stunned';
+      opp.vel.x = 0;
+      opp.vel.y = 0;
+
+      legoSpeedVfxRef.current.vortices.push({
+        centerX: opp.pos.x,
+        groundY: floor,
+        life: 72,
+        maxLife: 72,
+        phase: 'vortex',
+        spinAngle: 0,
+        radius: 96,
+        height: 235,
+      });
+
+      let orbitTick = 0;
+      const vortexInterval = setInterval(() => {
+        if (this.isKO || opp.isKO || legoSpeedVfxRef.current.vortices.length === 0) {
+          clearInterval(vortexInterval);
+          return;
+        }
+        orbitTick++;
+        const side = orbitTick % 2 === 0 ? 1 : -1;
+        this.pos.x = Math.max(95, Math.min(width - 95, opp.pos.x + side * 78));
+        this.pos.y = floor;
+        this.dir = -side;
+        this.state = 'legospeed_ult3_vortex';
+        opp.takeHit('legospeed_ult3_tick', this.dir);
+        triggerImpact(opp.pos.x, opp.pos.y - 60, orbitTick % 2 === 0 ? '#F5CD2F' : '#D01012', false);
+        spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, opp.pos.y - 54, this.dir, 6, false);
+        screenShakeRef.current = 16;
+      }, 200);
+
+      setTimeout(() => {
+        clearInterval(vortexInterval);
+        legoSpeedVfxRef.current.vortices.length = 0;
+        if (this.isKO) return;
+        this.pos.x = Math.max(95, Math.min(width - 95, opp.pos.x - this.dir * 62));
+        this.pos.y = floor;
+        this.state = 'legospeed_ult3_vortex';
+        this.animFrame = 0;
+
+        legoSpeedVfxRef.current.impacts.push({
+          x: opp.pos.x,
+          y: opp.pos.y - 56,
+          dir: this.dir,
+          life: 28,
+          maxLife: 28,
+          radius: 175,
+          color: '#D01012',
+        });
+        if (!opp.isKO) {
+          opp.takeHit('legospeed_ult3_finish', this.dir);
+        }
+        spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, opp.pos.y - 54, this.dir, 18, true);
+        screenShakeRef.current = 58;
+        targetTimeScaleRef.current = 0.06;
+        setTimeout(() => (targetTimeScaleRef.current = 1.0), 340);
+
+        setTimeout(() => {
+          if (this.state === 'legospeed_ult3_vortex') this.state = 'idle';
+        }, 400);
+      }, 1050);
+    }
+
+    // Lego Man Speed Ultimate 4 (Key N): Infinite Master-Build Punch
+    executeLegoSpeedUlt4InfinitePunch(opp: Fighter) {
+      this.comboIndex = 0;
+      const { width, height } = dimensionsRef.current;
+      const floor = height - 160;
+      const launchDir = opp.pos.x >= width / 2 ? 1 : -1;
+      this.dir = launchDir;
+      this.pos.x = Math.max(95, Math.min(width - 95, opp.pos.x - launchDir * 340));
+      this.pos.y = floor;
+      this.state = 'legospeed_ult4_infinite';
+      this.animFrame = 0;
+      this.invulnerableTimer = 120;
+      opp.state = 'stunned';
+      opp.vel.x = 0;
+      opp.vel.y = 0;
+      showFloatingText('INFINITE MASTER-BUILD WINDUP!');
+      screenShakeRef.current = 20;
+
+      setTimeout(() => {
+        if (this.isKO) return;
+        const startX = this.pos.x;
+        const strikeX = Math.max(95, Math.min(width - 95, opp.pos.x - launchDir * 50));
+        this.pos.x = strikeX;
+        this.pos.y = floor;
+        this.state = 'legospeed_ult4_infinite';
+        this.animFrame = 0;
+
+        legoSpeedVfxRef.current.mirages.push(
+          {
+            x1: startX,
+            y1: floor - 55,
+            x2: strikeX,
+            y2: floor - 55,
+            life: 32,
+            maxLife: 32,
+            color: '#D01012',
+            width: 24,
+          },
+          {
+            x1: startX,
+            y1: floor - 55,
+            x2: strikeX,
+            y2: floor - 55,
+            life: 32,
+            maxLife: 32,
+            color: '#F5CD2F',
+            width: 11,
+          }
+        );
+        legoSpeedVfxRef.current.impacts.push({
+          x: opp.pos.x,
+          y: opp.pos.y - 60,
+          dir: launchDir,
+          life: 30,
+          maxLife: 30,
+          radius: 195,
+          color: '#F5CD2F',
+        });
+
+        if (!opp.isKO) {
+          opp.takeHit('legospeed_ult4_punch', launchDir);
+        }
+        spawnLegoSpeedBrickExplosion(legoSpeedVfxRef.current, opp.pos.x, opp.pos.y - 60, launchDir, 24, true);
+        triggerImpact(opp.pos.x, opp.pos.y - 60, '#ffffff', true);
+        screenShakeRef.current = 80;
+        targetTimeScaleRef.current = 0.04;
+        setTimeout(() => (targetTimeScaleRef.current = 1.0), 440);
+
+        setTimeout(() => {
+          if (this.state === 'legospeed_ult4_infinite') this.state = 'idle';
+        }, 460);
+      }, 390);
+    }
+
     // Naruto Special (▼ + UP): Shadow Clone Ambush Trap (5.0s CD, 24 DMG)
     executeNarutoCloneTrap() {
       if (this.narutoTrapCooldown > 0 || this.isKO) return;
@@ -25362,6 +26066,34 @@ export default function App() {
         else if (reactionType === 'beachdude_ult3_tsunami') showFloatingText('ENDLESS SUMMER TSUNAMI!');
         else if (reactionType === 'beachdude_ult4_nova') showFloatingText('SOLAR BOARD METEOR!');
       } else if (
+        reactionType === 'legospeed_hit_1' ||
+        reactionType === 'legospeed_hit_2' ||
+        reactionType === 'legospeed_far_bolt' ||
+        reactionType === 'legospeed_ult2_slash' ||
+        reactionType === 'legospeed_ult3_tick'
+      ) {
+        this.state = 'hit_1';
+      } else if (
+        reactionType === 'legospeed_hit_3' ||
+        reactionType === 'legospeed_hit_4'
+      ) {
+        this.state = 'hit_2';
+      } else if (reactionType === 'legospeed_uppercut') {
+        this.state = 'hit_launch';
+      } else if (
+        reactionType === 'legospeed_hit_5' ||
+        reactionType === 'legospeed_ult1_cannon' ||
+        reactionType === 'legospeed_ult2_crater' ||
+        reactionType === 'legospeed_ult3_finish' ||
+        reactionType === 'legospeed_ult4_punch'
+      ) {
+        this.awaitingWallCrater = true;
+        this.state = 'hit_launch';
+        if (reactionType === 'legospeed_ult1_cannon') showFloatingText('SPEEDFORCE BRICK CANNON!');
+        else if (reactionType === 'legospeed_ult2_crater') showFloatingText('SPEED-STUD MIRAGE CRATER!');
+        else if (reactionType === 'legospeed_ult3_finish') showFloatingText('BRICK TORNADO FINISHER!');
+        else if (reactionType === 'legospeed_ult4_punch') showFloatingText('INFINITE MASTER-BUILD PUNCH!');
+      } else if (
         reactionType === 'naruto_taijutsu_1' ||
         reactionType === 'naruto_taijutsu_2' ||
         reactionType === 'naruto_kunai_far' ||
@@ -25898,6 +26630,18 @@ export default function App() {
             shardWalletRef.current = nextWallet;
             setShardWallet(nextWallet);
 
+            const addictingOut = recordMatchAddictingProgress(addictingHubRef.current, {
+              mode: matchTypeRef.current,
+              won: playerWon,
+              maxCombo: maxComboRef.current,
+              ultimatesUsed: matchUltimatesUsedRef.current,
+              playerHpRatio: p1HpRatio,
+              orbsCollectedInMatch: orbsCollectedInMatchRef.current,
+              isCustomFighter: Boolean(p1Ref.current?.customBuild),
+            });
+            addictingHubRef.current = addictingOut.nextState;
+            setAddictingHub(addictingOut.nextState);
+
             setPostMatchResult({
               won: playerWon,
               rewards: finalResults,
@@ -25921,6 +26665,11 @@ export default function App() {
               purpleShardsEarned: shardRes.purpleShardsEarned,
               diamondShardsEarned: shardRes.diamondShardsEarned,
               blueprintDroppedId: shardRes.blueprintDroppedId,
+              piggyCoinsAdded: addictingOut.piggyCoinsAdded,
+              piggyShardsAdded: addictingOut.piggyShardsAdded,
+              scratchTicketsEarned: addictingOut.scratchTicketsEarned,
+              newlyReadyBounties: addictingOut.newlyReadyBounties,
+              orbsCollectedInMatch: orbsCollectedInMatchRef.current,
             });
             setShowPostMatch(true);
             if (streakSavedByShield) {
@@ -25984,7 +26733,7 @@ export default function App() {
           this.targetAngles.rArm = [-10, 85];
           this.targetAngles.lLeg = [14, -12];
           this.targetAngles.rLeg = [-14, 12];
-        } else if (this.characterId === 'lightning' || this.characterId === 'lightning2') {
+        } else if (this.characterId === 'lightning' || this.characterId === 'lightning2' || this.characterId === 'legomanspeed') {
           // Aerodynamic sprinter guard stance
           this.targetAngles.body = this.characterId === 'lightning2' ? 12 + breath * 1.5 : 16 + breath * 1.5;
           this.targetAngles.head = -4 + breath;
@@ -26076,7 +26825,7 @@ export default function App() {
           this.targetAngles.rArm = [Math.sin(cycle + Math.PI) * 60, 55];
           this.targetAngles.lLeg = [Math.sin(cycle) * 52, -25];
           this.targetAngles.rLeg = [Math.sin(cycle + Math.PI) * 52, -25];
-        } else if (this.characterId === 'lightning' || this.characterId === 'lightning2') {
+        } else if (this.characterId === 'lightning' || this.characterId === 'lightning2' || this.characterId === 'legomanspeed') {
           // Extreme aerodynamic Speedforce sprint lean
           const cycle = f * 0.55;
           this.targetAngles.body = 46;
@@ -28601,6 +29350,27 @@ export default function App() {
         return;
       }
 
+      // LEGO Man Speed: Minifigure + Scarlet Speedforce Flash Hybrid
+      if (this.characterId === 'legomanspeed') {
+        ctx.save();
+        ctx.scale(LEGOSPEED_SCALE, LEGOSPEED_SCALE);
+        drawFullLegoManSpeedCanvas(ctx, this.animFrame, this.state, this.angles, lowQ);
+        if (this.state === 'stunned') {
+          ctx.fillStyle = '#F5CD2F';
+          for (let i = 0; i < 3; i++) {
+            const angle = this.animFrame * 0.2 + (i * Math.PI * 2) / 3;
+            const sx = Math.cos(angle) * 20;
+            const sy = -146 + Math.sin(angle) * 6;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
       // Naruto: Uzumaki Shinobi (Shadow Clones, Rasengan, Sage Rasenshuriken & Kurama Bijuudama)
       if (this.characterId === 'naruto') {
         ctx.save();
@@ -29346,13 +30116,20 @@ export default function App() {
     monkeyKing2ShockwavesRef.current = [];
     monkeyKing2AfterimagesRef.current = [];
     monkeyKing2CutsceneRef.current = null;
+    resetLegoSpeedVfxState(legoSpeedVfxRef.current);
     resetMiyagiDojoState(
       miyagiDojoStateRef.current,
       dimensionsRef.current.width,
       getResponsiveWallMargin(dimensionsRef.current.width)
     );
+    resetLegoWorldState(
+      legoWorldStateRef.current,
+      dimensionsRef.current.width,
+      getResponsiveWallMargin(dimensionsRef.current.width)
+    );
     if (matchArenaRef.current) {
       matchArenaRef.current.dataset.dojoCrashes = '0';
+      matchArenaRef.current.dataset.legoSmashes = '0';
     }
     setComboCount(0);
     damagePopupsRef.current = [];
@@ -29362,6 +30139,10 @@ export default function App() {
     comboMilestoneAnnouncedRef.current = 0;
     matchComboCoinBonusRef.current = 0;
     clutchAnnouncedRef.current = false;
+    arenaLootOrbsRef.current = [];
+    nextLootOrbSpawnFrameRef.current = 180;
+    orbsCollectedInMatchRef.current = 0;
+    matchLootCoinsRef.current = 0;
     matchDamageDealtRef.current = 0;
     matchUltimatesUsedRef.current = 0;
     matchStartTimeRef.current = Date.now();
@@ -29392,7 +30173,8 @@ export default function App() {
 
       if (mType === 'ranked') {
         const opp = pending?.rankedOpponent || generateRandomOpponent(profileRef.current.rankId, shardWalletRef.current.builds);
-        const chosenMap: ArenaMapId = pending?.mapId || activeMapIdRef.current || 'classic';
+        const chosenMap: ArenaMapId =
+          pending?.mapId || activeMapIdRef.current || (isLegoUniverseLive() ? 'lego_world' : 'classic');
         setActiveMapId(chosenMap);
         activeMapIdRef.current = chosenMap;
         frozenSnowPoolRef.current.length = 0;
@@ -29401,8 +30183,14 @@ export default function App() {
           dimensionsRef.current.width,
           getResponsiveWallMargin(dimensionsRef.current.width)
         );
+        resetLegoWorldState(
+          legoWorldStateRef.current,
+          dimensionsRef.current.width,
+          getResponsiveWallMargin(dimensionsRef.current.width)
+        );
         if (matchArenaRef.current) {
           matchArenaRef.current.dataset.dojoCrashes = '0';
+          matchArenaRef.current.dataset.legoSmashes = '0';
         }
         const oppData = {
           username: opp.username,
@@ -29579,6 +30367,7 @@ export default function App() {
     monkeyKing2ShockwavesRef.current = [];
     monkeyKing2AfterimagesRef.current = [];
     monkeyKing2CutsceneRef.current = null;
+    resetLegoSpeedVfxState(legoSpeedVfxRef.current);
         setComboCount(0);
         damagePopupsRef.current = [];
         impactRingsRef.current = [];
@@ -29587,6 +30376,10 @@ export default function App() {
         comboMilestoneAnnouncedRef.current = 0;
         matchComboCoinBonusRef.current = 0;
         clutchAnnouncedRef.current = false;
+        arenaLootOrbsRef.current = [];
+        nextLootOrbSpawnFrameRef.current = 180;
+        orbsCollectedInMatchRef.current = 0;
+        matchLootCoinsRef.current = 0;
         matchDamageDealtRef.current = 0;
         matchUltimatesUsedRef.current = 0;
         matchStartTimeRef.current = Date.now();
@@ -29624,16 +30417,24 @@ export default function App() {
           p1Ref.current.reset();
         }
       } else if (mType === 'quick') {
-        setActiveMapId(pending?.mapId || 'classic');
-        activeMapIdRef.current = pending?.mapId || 'classic';
+        const chosenQuickMap: ArenaMapId =
+          pending?.mapId || (isLegoUniverseLive() ? 'lego_world' : 'classic');
+        setActiveMapId(chosenQuickMap);
+        activeMapIdRef.current = chosenQuickMap;
         frozenSnowPoolRef.current.length = 0;
         resetMiyagiDojoState(
           miyagiDojoStateRef.current,
           dimensionsRef.current.width,
           getResponsiveWallMargin(dimensionsRef.current.width)
         );
+        resetLegoWorldState(
+          legoWorldStateRef.current,
+          dimensionsRef.current.width,
+          getResponsiveWallMargin(dimensionsRef.current.width)
+        );
         if (matchArenaRef.current) {
           matchArenaRef.current.dataset.dojoCrashes = '0';
+          matchArenaRef.current.dataset.legoSmashes = '0';
         }
         const diff = pending?.difficulty || 'medium';
         const playableId: CharacterId = pickBotCharacterIdForDifficulty(diff);
@@ -29648,6 +30449,7 @@ export default function App() {
         const isLegoMan = playableId === 'legoman';
         const isLegoMan2 = playableId === 'legoman2';
         const isLegoMan3 = playableId === 'legoman3';
+        const isLegoManSpeed = playableId === 'legomanspeed';
         const isGangster = playableId === 'gangster';
         const isGunGirl = playableId === 'gungirl';
         const isWarrior = playableId === 'warrior';
@@ -29692,10 +30494,10 @@ export default function App() {
             : {
                 id: playableId,
                 playableId: playableId as CharacterId,
-                name: isNarutoRage1 ? 'Naruto Rage One' : isNaruto ? 'Naruto' : isWaterBoy ? 'Water Boy' : isNova ? 'Nova' : isElemental ? 'Elemental' : isGalaxyMan ? 'Galaxy Man' : isLegoMan3 ? 'Lego Man 3 Audacity' : isLegoMan2 ? 'LEGO Man 2' : isLegoMan ? 'Lego Man' : isGangster ? 'Gangster' : isMonkeyKing ? 'Monkey King' : isGunGirl ? 'Gun Girl' : isAimbot ? 'Aimbot' : isWarrior2 ? 'Warrior 2' : isWarrior ? 'Warrior' : isTentacle2 ? 'Tentacle Man 2' : isTentacle ? 'Tentacle Man' : isBoxer ? 'Boxer' : isMecca ? 'Mecca' : isCrag ? 'Crag' : isBubblegum2 ? 'Bubblegum 2' : isSpiderman ? 'Spider-Man' : isWhite2 ? 'Stickman Pro V2' : isLightning2 ? 'Lightning V2' : isDragon2 ? 'Drag On 2' : isQattara ? 'Qattara' : isCloner ? 'Cloner' : isMech ? 'Forge' : isSuperman ? 'Superman' : isLight ? 'Light' : isMaster ? 'Master' : isTitan ? 'Titan' : isBubblegum ? 'Bubblegum Girl' : isDragon ? 'Drag On' : isLightning ? 'Flash' : 'Stickman Pro',
-                color: isNarutoRage1 ? '#ef4444' : isNaruto ? '#f97316' : isWaterBoy ? '#0ea5e9' : isNova ? '#fde047' : isElemental ? '#f59e0b' : isGalaxyMan ? '#38bdf8' : isLegoMan3 ? '#fde047' : isLegoMan2 ? '#ef4444' : isLegoMan ? '#facc15' : isGangster ? '#f59e0b' : isMonkeyKing ? '#fbbf24' : isGunGirl ? '#cbd5e1' : isAimbot ? '#22d3ee' : isWarrior2 ? '#cbd5e1' : isWarrior ? '#cbd5e1' : isTentacle2 ? '#dc2626' : isTentacle ? '#10b981' : isBoxer ? '#ef4444' : isMecca ? '#22d3ee' : isCrag ? '#64748b' : isBubblegum2 ? '#f43f5e' : isSpiderman ? '#ef4444' : isWhite2 ? '#f8fafc' : isLightning2 ? '#38bdf8' : isDragon2 ? '#f97316' : isQattara ? '#e2e8f0' : isCloner ? '#10b981' : isMech ? '#f97316' : isSuperman ? '#2563eb' : isLight ? '#fef08a' : isMaster ? '#8b5cf6' : isTitan ? '#f59e0b' : isBubblegum ? '#ec4899' : isDragon ? '#ef4444' : isLightning ? '#ef4444' : '#ffffff',
-                specialty: isNarutoRage1 ? '1400 HP · All-Fours Beast Crawl · Chakra Arm & Ninja Storm Ults' : isNaruto ? '1250 HP · Shadow Clones, Rasengan, Sage Rasenshuriken & Kurama Bijuudama' : isWaterBoy ? '1200 HP · Full Water Arsenal · Tidal Wave, Whirlpool & Tsunami Cataclysm' : isNova ? '1250 HP · Continuous Flight · Blinding Starlight Fury · 3 Brutal Ults' : isElemental ? '1350 HP · Huge Boulder Attacks · Outer Earth Zoom Space Meteor (18s CD)' : isGalaxyMan ? '1200 HP · Cosmic Sovereign · 5 Ultimates & 2 Skins' : isLegoMan3 ? '1650 HP · Goofy OP Brawler · 12 Animated Expressions · 5 Mental Brick Contraption Ults' : isLegoMan2 ? '1300 HP · Spider-Man LEGO · Every Attack Web-Swings & Flips · +35% Rank XP & +50% Coins' : isLegoMan ? '1350 HP · Actual LEGO Minifigure · Brick-Building Weapon Ults' : isGangster ? '1350 HP · Pure Stickman Mob Boss · Smoking Blunt, Black Vans & Gang Homie Teaming' : isMonkeyKing ? '1150 HP · Spinning Ruyi Staff · Nimbus Flight · Airborne Catch Arts · 3 Ults' : isGunGirl ? '1150 HP · Zero VFX · Switch Pistols, AK-47 & RPG · 5 Gun/Nuke Ults' : isAimbot ? '1450 HP · Zero-Input Auto-Lock Dash · Strength Steal · High-Hit Grinder (14–32 Hit Ults)' : isWarrior2 ? '1550 HP · Zero VFX · Slow Crushing Hits & Longest Melee Ultimates' : isWarrior ? '1250 HP · Zero VFX · 6-Hit Martial Combos & Damage Stealing' : isTentacle2 ? '1400 HP · Iron-Spider 6-Waldo Armor · Partial Wall-Crawl · Billy Bounce & 4 Dynamic Stars (5 Ults)' : isTentacle ? '1250 HP · 6 Slimy Tentacles · Multi-Attack & 4 Ults' : isBoxer ? '1150 HP · Boxing Gloves · Bat Beatdown & Madness' : isMecca ? '1100 HP · Full-Body Tech Disassembly & 4 Ults' : isCrag ? '1500 HP · 2 Evades · 4 Massive Ultimates' : isBubblegum2 ? 'Stun Traps, Bubble-Cages & Mega-Bubble' : isSpiderman ? 'Web-Snare & 4 Ultimates' : isWhite2 ? 'Endless Combo Extensions & Kinetic Tether' : isLightning2 ? '1.34x Scale & Literal Cutscene Ultimates' : isDragon2 ? 'Full SVG Wyrm & Meteor Breath' : isQattara ? 'Twin Blades & Sword Waves' : isCloner ? 'Holo-Clones & Mirage Swaps' : isMech ? 'Big Robot & Ordnance' : isSuperman ? 'Levitation & 3 Ultimates' : isLight ? 'Gravity Planet & Solar Beams' : isMaster ? '5-Hit Combos & Aerial Minigun' : isTitan ? 'Colossal Health & Slam Throw' : isBubblegum ? 'Bubble Snipe' : isDragon ? 'Dragon Arts' : isLightning ? '3 Ultimates & Speedforce Blitz' : 'Martial Arts',
-                title: isNarutoRage1 ? 'One-Tailed Kyuubi Cloak · Feral Ninja Storm' : isNaruto ? 'Seventh Hokage · Hyperactive Knucklehead Ninja' : isWaterBoy ? 'Hydro-Tidal Prodigy · Full Water Arsenal' : isNova ? 'Wrathful Starlight Valkyrie' : isElemental ? 'Ancient Earth Colossus · Outer Earth Meteor' : isGalaxyMan ? 'Cosmic Starlight Sovereign · 5 Ultimates' : isLegoMan3 ? 'Audacity Incarnate · Master of Mental Brick Contraptions' : isLegoMan2 ? 'Spider-LEGO Acrobat · Rank & Coin Grinder' : isLegoMan ? 'Master Builder · Brick-Built Weapon Systems' : isGangster ? 'Syndicate Don · Vans, Crew Homies & Tommy-Gun Fire' : isMonkeyKing ? 'Great Sage, Equal of Heaven · Master of Ruyi Jingu Bang' : isGunGirl ? 'Switchable Human Arsenal · 5 Ultimates · Zero VFX' : isAimbot ? 'Cyber-Tactician Ascendant · Auto-Lock Multi-Hit Grinder' : isWarrior2 ? 'Dreadnought Warlord · Zero VFX · Marathon Melee' : isWarrior ? 'Relentless Iron-Knuckle Brawler · Zero VFX' : isTentacle2 ? 'Iron-Spider Tentacle Sovereign · 5 Ultimates' : isTentacle ? 'Six-Limbed Abyssal Horror · 4 Ultimates' : isBoxer ? 'Heavyweight Ring Champion' : isMecca ? 'Modular Living-Tech Combatant · 4 Ultimates' : isCrag ? 'Colossal SPG Rock Golem · 4 Ultimates' : isBubblegum2 ? 'Ultra-Sticky Stun Menace · 3 Ultimates' : isSpiderman ? 'Web-Slinging Acrobat · 4 Ultimates' : isWhite2 ? 'Apex Combo Sovereign · Endless Chain' : isLightning2 ? 'Apex Storm God · Cutscene Sovereign' : isDragon2 ? 'True Sovereign Wyrm' : isQattara ? 'Grandmaster Blade Sovereign' : isCloner ? 'Phantom Mirage & Holo-Duplicate Master' : isMech ? 'Heavy Ordnance & Mech Engineer' : isSuperman ? 'Man of Steel' : isLight ? 'Luminous Sovereign' : isMaster ? 'Grandmaster Specialist' : isTitan ? 'Colossal Health Taker' : isBubblegum ? 'Sweet Pop Prodigy' : isDragon ? 'Dragon Sovereign' : isLightning ? 'Scarlet Speedforce Sovereign' : 'Grandmaster Brawler',
+                name: isNarutoKurama ? 'Naruto Kurama Mode' : isNarutoRage1 ? 'Naruto Rage One' : isNaruto ? 'Naruto' : isWaterBoy ? 'Water Boy' : isNova ? 'Nova' : isElemental ? 'Elemental' : isGalaxyMan ? 'Galaxy Man' : isLegoManSpeed ? 'Lego Man Speed' : isLegoMan3 ? 'Lego Man 3 Audacity' : isLegoMan2 ? 'LEGO Man 2' : isLegoMan ? 'Lego Man' : isGangster ? 'Gangster' : isMonkeyKing ? 'Monkey King' : isGunGirl ? 'Gun Girl' : isAimbot ? 'Aimbot' : isWarrior2 ? 'Warrior 2' : isWarrior ? 'Warrior' : isTentacle2 ? 'Tentacle Man 2' : isTentacle ? 'Tentacle Man' : isBoxer ? 'Boxer' : isMecca ? 'Mecca' : isCrag ? 'Crag' : isBubblegum2 ? 'Bubblegum 2' : isSpiderman ? 'Spider-Man' : isWhite2 ? 'Stickman Pro V2' : isLightning2 ? 'Lightning V2' : isDragon2 ? 'Drag On 2' : isQattara ? 'Qattara' : isCloner ? 'Cloner' : isMech ? 'Forge' : isSuperman ? 'Superman' : isLight ? 'Light' : isMaster ? 'Master' : isTitan ? 'Titan' : isBubblegum ? 'Bubblegum Girl' : isDragon ? 'Drag On' : isLightning ? 'Flash' : 'Stickman Pro',
+                color: isNarutoKurama ? '#facc15' : isNarutoRage1 ? '#ef4444' : isNaruto ? '#f97316' : isWaterBoy ? '#0ea5e9' : isNova ? '#fde047' : isElemental ? '#f59e0b' : isGalaxyMan ? '#38bdf8' : isLegoManSpeed ? '#D01012' : isLegoMan3 ? '#fde047' : isLegoMan2 ? '#ef4444' : isLegoMan ? '#facc15' : isGangster ? '#f59e0b' : isMonkeyKing ? '#fbbf24' : isGunGirl ? '#cbd5e1' : isAimbot ? '#22d3ee' : isWarrior2 ? '#cbd5e1' : isWarrior ? '#cbd5e1' : isTentacle2 ? '#dc2626' : isTentacle ? '#10b981' : isBoxer ? '#ef4444' : isMecca ? '#22d3ee' : isCrag ? '#64748b' : isBubblegum2 ? '#f43f5e' : isSpiderman ? '#ef4444' : isWhite2 ? '#f8fafc' : isLightning2 ? '#38bdf8' : isDragon2 ? '#f97316' : isQattara ? '#e2e8f0' : isCloner ? '#10b981' : isMech ? '#f97316' : isSuperman ? '#2563eb' : isLight ? '#fef08a' : isMaster ? '#8b5cf6' : isTitan ? '#f59e0b' : isBubblegum ? '#ec4899' : isDragon ? '#ef4444' : isLightning ? '#ef4444' : '#ffffff',
+                specialty: isNarutoRage1 ? '1400 HP · All-Fours Beast Crawl · Chakra Arm & Ninja Storm Ults' : isNaruto ? '1250 HP · Shadow Clones, Rasengan, Sage Rasenshuriken & Kurama Bijuudama' : isWaterBoy ? '1200 HP · Full Water Arsenal · Tidal Wave, Whirlpool & Tsunami Cataclysm' : isNova ? '1250 HP · Continuous Flight · Blinding Starlight Fury · 3 Brutal Ults' : isElemental ? '1350 HP · Huge Boulder Attacks · Outer Earth Zoom Space Meteor (18s CD)' : isGalaxyMan ? '1200 HP · Cosmic Sovereign · 5 Ultimates & 2 Skins' : isLegoManSpeed ? '1320 HP · LEGO + Flash Speedforce · 5-Hit Speed-Brick Flurry & 4 Ults' : isLegoMan3 ? '1650 HP · Goofy OP Brawler · 12 Animated Expressions · 5 Mental Brick Contraption Ults' : isLegoMan2 ? '1300 HP · Spider-Man LEGO · Every Attack Web-Swings & Flips · +35% Rank XP & +50% Coins' : isLegoMan ? '1350 HP · Actual LEGO Minifigure · Brick-Building Weapon Ults' : isGangster ? '1350 HP · Pure Stickman Mob Boss · Smoking Blunt, Black Vans & Gang Homie Teaming' : isMonkeyKing ? '1150 HP · Spinning Ruyi Staff · Nimbus Flight · Airborne Catch Arts · 3 Ults' : isGunGirl ? '1150 HP · Zero VFX · Switch Pistols, AK-47 & RPG · 5 Gun/Nuke Ults' : isAimbot ? '1450 HP · Zero-Input Auto-Lock Dash · Strength Steal · High-Hit Grinder (14–32 Hit Ults)' : isWarrior2 ? '1550 HP · Zero VFX · Slow Crushing Hits & Longest Melee Ultimates' : isWarrior ? '1250 HP · Zero VFX · 6-Hit Martial Combos & Damage Stealing' : isTentacle2 ? '1400 HP · Iron-Spider 6-Waldo Armor · Partial Wall-Crawl · Billy Bounce & 4 Dynamic Stars (5 Ults)' : isTentacle ? '1250 HP · 6 Slimy Tentacles · Multi-Attack & 4 Ults' : isBoxer ? '1150 HP · Boxing Gloves · Bat Beatdown & Madness' : isMecca ? '1100 HP · Full-Body Tech Disassembly & 4 Ults' : isCrag ? '1500 HP · 2 Evades · 4 Massive Ultimates' : isBubblegum2 ? 'Stun Traps, Bubble-Cages & Mega-Bubble' : isSpiderman ? 'Web-Snare & 4 Ultimates' : isWhite2 ? 'Endless Combo Extensions & Kinetic Tether' : isLightning2 ? '1.34x Scale & Literal Cutscene Ultimates' : isDragon2 ? 'Full SVG Wyrm & Meteor Breath' : isQattara ? 'Twin Blades & Sword Waves' : isCloner ? 'Holo-Clones & Mirage Swaps' : isMech ? 'Big Robot & Ordnance' : isSuperman ? 'Levitation & 3 Ultimates' : isLight ? 'Gravity Planet & Solar Beams' : isMaster ? '5-Hit Combos & Aerial Minigun' : isTitan ? 'Colossal Health & Slam Throw' : isBubblegum ? 'Bubble Snipe' : isDragon ? 'Dragon Arts' : isLightning ? '3 Ultimates & Speedforce Blitz' : 'Martial Arts',
+                title: isNarutoRage1 ? 'One-Tailed Kyuubi Cloak · Feral Ninja Storm' : isNaruto ? 'Seventh Hokage · Hyperactive Knucklehead Ninja' : isWaterBoy ? 'Hydro-Tidal Prodigy · Full Water Arsenal' : isNova ? 'Wrathful Starlight Valkyrie' : isElemental ? 'Ancient Earth Colossus · Outer Earth Meteor' : isGalaxyMan ? 'Cosmic Starlight Sovereign · 5 Ultimates' : isLegoManSpeed ? 'Scarlet Speed-Brick Legend · Season 2' : isLegoMan3 ? 'Audacity Incarnate · Master of Mental Brick Contraptions' : isLegoMan2 ? 'Spider-LEGO Acrobat · Rank & Coin Grinder' : isLegoMan ? 'Master Builder · Brick-Built Weapon Systems' : isGangster ? 'Syndicate Don · Vans, Crew Homies & Tommy-Gun Fire' : isMonkeyKing ? 'Great Sage, Equal of Heaven · Master of Ruyi Jingu Bang' : isGunGirl ? 'Switchable Human Arsenal · 5 Ultimates · Zero VFX' : isAimbot ? 'Cyber-Tactician Ascendant · Auto-Lock Multi-Hit Grinder' : isWarrior2 ? 'Dreadnought Warlord · Zero VFX · Marathon Melee' : isWarrior ? 'Relentless Iron-Knuckle Brawler · Zero VFX' : isTentacle2 ? 'Iron-Spider Tentacle Sovereign · 5 Ultimates' : isTentacle ? 'Six-Limbed Abyssal Horror · 4 Ultimates' : isBoxer ? 'Heavyweight Ring Champion' : isMecca ? 'Modular Living-Tech Combatant · 4 Ultimates' : isCrag ? 'Colossal SPG Rock Golem · 4 Ultimates' : isBubblegum2 ? 'Ultra-Sticky Stun Menace · 3 Ultimates' : isSpiderman ? 'Web-Slinging Acrobat · 4 Ultimates' : isWhite2 ? 'Apex Combo Sovereign · Endless Chain' : isLightning2 ? 'Apex Storm God · Cutscene Sovereign' : isDragon2 ? 'True Sovereign Wyrm' : isQattara ? 'Grandmaster Blade Sovereign' : isCloner ? 'Phantom Mirage & Holo-Duplicate Master' : isMech ? 'Heavy Ordnance & Mech Engineer' : isSuperman ? 'Man of Steel' : isLight ? 'Luminous Sovereign' : isMaster ? 'Grandmaster Specialist' : isTitan ? 'Colossal Health Taker' : isBubblegum ? 'Sweet Pop Prodigy' : isDragon ? 'Dragon Sovereign' : isLightning ? 'Scarlet Speedforce Sovereign' : 'Grandmaster Brawler',
               },
           difficulty: diff,
         };
@@ -29873,6 +30675,7 @@ export default function App() {
     monkeyKing2ShockwavesRef.current = [];
     monkeyKing2AfterimagesRef.current = [];
     monkeyKing2CutsceneRef.current = null;
+    resetLegoSpeedVfxState(legoSpeedVfxRef.current);
         setComboCount(0);
         damagePopupsRef.current = [];
         impactRingsRef.current = [];
@@ -29881,6 +30684,10 @@ export default function App() {
         comboMilestoneAnnouncedRef.current = 0;
         matchComboCoinBonusRef.current = 0;
         clutchAnnouncedRef.current = false;
+        arenaLootOrbsRef.current = [];
+        nextLootOrbSpawnFrameRef.current = 180;
+        orbsCollectedInMatchRef.current = 0;
+        matchLootCoinsRef.current = 0;
         activeRivalTagRef.current = null;
         matchDamageDealtRef.current = 0;
         matchUltimatesUsedRef.current = 0;
@@ -29912,7 +30719,8 @@ export default function App() {
         }
       } else {
         const type = pending?.trainingMode || 'dummy';
-        const chosenTrainingMap: ArenaMapId = pending?.mapId || activeMapIdRef.current || 'classic';
+        const chosenTrainingMap: ArenaMapId =
+          pending?.mapId || activeMapIdRef.current || (isLegoUniverseLive() ? 'lego_world' : 'classic');
         setActiveMapId(chosenTrainingMap);
         activeMapIdRef.current = chosenTrainingMap;
         frozenSnowPoolRef.current.length = 0;
@@ -29921,8 +30729,14 @@ export default function App() {
           dimensionsRef.current.width,
           getResponsiveWallMargin(dimensionsRef.current.width)
         );
+        resetLegoWorldState(
+          legoWorldStateRef.current,
+          dimensionsRef.current.width,
+          getResponsiveWallMargin(dimensionsRef.current.width)
+        );
         if (matchArenaRef.current) {
           matchArenaRef.current.dataset.dojoCrashes = '0';
+          matchArenaRef.current.dataset.legoSmashes = '0';
         }
         const diff = pending?.difficulty || 'medium';
         const diffConfig = DIFFICULTIES[diff];
@@ -29940,6 +30754,7 @@ export default function App() {
         const isLegoMan = playableId === 'legoman' && type !== 'dummy';
         const isLegoMan2 = playableId === 'legoman2' && type !== 'dummy';
         const isLegoMan3 = playableId === 'legoman3' && type !== 'dummy';
+        const isLegoManSpeed = playableId === 'legomanspeed' && type !== 'dummy';
         const isGangster = playableId === 'gangster' && type !== 'dummy';
         const isGunGirl = playableId === 'gungirl' && type !== 'dummy';
         const isWarrior = playableId === 'warrior' && type !== 'dummy';
@@ -29971,8 +30786,8 @@ export default function App() {
           character: {
             id: 'dummy',
             playableId: playableId as CharacterId,
-            name: type === 'dummy' ? 'Practice Dummy' : isBeachDude ? 'Beach Dude' : isNarutoKurama ? 'Naruto Kurama Mode' : isNarutoRage1 ? 'Naruto Rage One' : isNaruto ? 'Naruto' : isWaterBoy ? 'Water Boy' : isNova ? 'Nova' : isElemental ? 'Elemental' : isGalaxyMan ? 'Galaxy Man' : isLegoMan3 ? 'Lego Man 3 Audacity' : isLegoMan2 ? 'LEGO Man 2' : isLegoMan ? 'Lego Man' : isGangster ? 'Gangster' : isMonkeyKing ? 'Monkey King' : isGunGirl ? 'Gun Girl' : isAimbot ? 'Aimbot' : isWarrior2 ? 'Warrior 2' : isWarrior ? 'Warrior' : isTentacle2 ? 'Tentacle Man 2' : isTentacle ? 'Tentacle Man' : isBoxer ? 'Boxer' : isMecca ? 'Mecca' : isCrag ? 'Crag' : isBubblegum2 ? 'Bubblegum 2' : isSpiderman ? 'Spider-Man' : isWhite2 ? 'Stickman Pro V2' : isLightning2 ? 'Lightning V2' : isDragon2 ? 'Drag On 2' : isQattara ? 'Qattara' : isCloner ? 'Cloner' : isMech ? 'Forge' : isSuperman ? 'Superman' : isLight ? 'Light' : isMaster ? 'Master' : isTitan ? 'Titan' : isBubblegum ? 'Bubblegum Girl' : isDragon ? 'Drag On' : isLightning ? 'Flash' : 'Stickman Pro',
-            color: type === 'dummy' ? '#94a3b8' : isBeachDude ? '#06b6d4' : isNarutoKurama ? '#facc15' : isNarutoRage1 ? '#ef4444' : isNaruto ? '#f97316' : isWaterBoy ? '#0ea5e9' : isNova ? '#fde047' : isElemental ? '#f59e0b' : isGalaxyMan ? '#38bdf8' : isLegoMan3 ? '#fde047' : isLegoMan2 ? '#ef4444' : isLegoMan ? '#facc15' : isGangster ? '#f59e0b' : isMonkeyKing ? '#fbbf24' : isGunGirl ? '#cbd5e1' : isAimbot ? '#22d3ee' : isWarrior2 ? '#cbd5e1' : isWarrior ? '#cbd5e1' : isTentacle2 ? '#dc2626' : isTentacle ? '#10b981' : isBoxer ? '#ef4444' : isMecca ? '#22d3ee' : isCrag ? '#64748b' : isBubblegum2 ? '#f43f5e' : isSpiderman ? '#ef4444' : isWhite2 ? '#f8fafc' : isLightning2 ? '#38bdf8' : isDragon2 ? '#f97316' : isQattara ? '#e2e8f0' : isCloner ? '#10b981' : isMech ? '#f97316' : isSuperman ? '#2563eb' : isLight ? '#fef08a' : isMaster ? '#8b5cf6' : isTitan ? '#f59e0b' : isBubblegum ? '#ec4899' : isDragon ? '#ef4444' : isLightning ? '#ef4444' : '#ffffff',
+            name: type === 'dummy' ? 'Practice Dummy' : isBeachDude ? 'Beach Dude' : isNarutoKurama ? 'Naruto Kurama Mode' : isNarutoRage1 ? 'Naruto Rage One' : isNaruto ? 'Naruto' : isWaterBoy ? 'Water Boy' : isNova ? 'Nova' : isElemental ? 'Elemental' : isGalaxyMan ? 'Galaxy Man' : isLegoManSpeed ? 'Lego Man Speed' : isLegoMan3 ? 'Lego Man 3 Audacity' : isLegoMan2 ? 'LEGO Man 2' : isLegoMan ? 'Lego Man' : isGangster ? 'Gangster' : isMonkeyKing ? 'Monkey King' : isGunGirl ? 'Gun Girl' : isAimbot ? 'Aimbot' : isWarrior2 ? 'Warrior 2' : isWarrior ? 'Warrior' : isTentacle2 ? 'Tentacle Man 2' : isTentacle ? 'Tentacle Man' : isBoxer ? 'Boxer' : isMecca ? 'Mecca' : isCrag ? 'Crag' : isBubblegum2 ? 'Bubblegum 2' : isSpiderman ? 'Spider-Man' : isWhite2 ? 'Stickman Pro V2' : isLightning2 ? 'Lightning V2' : isDragon2 ? 'Drag On 2' : isQattara ? 'Qattara' : isCloner ? 'Cloner' : isMech ? 'Forge' : isSuperman ? 'Superman' : isLight ? 'Light' : isMaster ? 'Master' : isTitan ? 'Titan' : isBubblegum ? 'Bubblegum Girl' : isDragon ? 'Drag On' : isLightning ? 'Flash' : 'Stickman Pro',
+            color: type === 'dummy' ? '#94a3b8' : isBeachDude ? '#06b6d4' : isNarutoKurama ? '#facc15' : isNarutoRage1 ? '#ef4444' : isNaruto ? '#f97316' : isWaterBoy ? '#0ea5e9' : isNova ? '#fde047' : isElemental ? '#f59e0b' : isGalaxyMan ? '#38bdf8' : isLegoManSpeed ? '#D01012' : isLegoMan3 ? '#fde047' : isLegoMan2 ? '#ef4444' : isLegoMan ? '#facc15' : isGangster ? '#f59e0b' : isMonkeyKing ? '#fbbf24' : isGunGirl ? '#cbd5e1' : isAimbot ? '#22d3ee' : isWarrior2 ? '#cbd5e1' : isWarrior ? '#cbd5e1' : isTentacle2 ? '#dc2626' : isTentacle ? '#10b981' : isBoxer ? '#ef4444' : isMecca ? '#22d3ee' : isCrag ? '#64748b' : isBubblegum2 ? '#f43f5e' : isSpiderman ? '#ef4444' : isWhite2 ? '#f8fafc' : isLightning2 ? '#38bdf8' : isDragon2 ? '#f97316' : isQattara ? '#e2e8f0' : isCloner ? '#10b981' : isMech ? '#f97316' : isSuperman ? '#2563eb' : isLight ? '#fef08a' : isMaster ? '#8b5cf6' : isTitan ? '#f59e0b' : isBubblegum ? '#ec4899' : isDragon ? '#ef4444' : isLightning ? '#ef4444' : '#ffffff',
             specialty: '',
             title: '',
           },
@@ -30151,6 +30966,7 @@ export default function App() {
     monkeyKing2ShockwavesRef.current = [];
     monkeyKing2AfterimagesRef.current = [];
     monkeyKing2CutsceneRef.current = null;
+    resetLegoSpeedVfxState(legoSpeedVfxRef.current);
         setComboCount(0);
         damagePopupsRef.current = [];
         impactRingsRef.current = [];
@@ -30159,6 +30975,10 @@ export default function App() {
         comboMilestoneAnnouncedRef.current = 0;
         matchComboCoinBonusRef.current = 0;
         clutchAnnouncedRef.current = false;
+        arenaLootOrbsRef.current = [];
+        nextLootOrbSpawnFrameRef.current = 180;
+        orbsCollectedInMatchRef.current = 0;
+        matchLootCoinsRef.current = 0;
         activeRivalTagRef.current = null;
         matchDamageDealtRef.current = 0;
         matchUltimatesUsedRef.current = 0;
@@ -30268,11 +31088,17 @@ export default function App() {
       } else if (showRankedMapVote) {
         e.preventDefault();
         setShowRankedMapVote(false);
+      } else if (showArcadeModal) {
+        e.preventDefault();
+        setShowArcadeModal(false);
+      } else if (showLegoModal) {
+        e.preventDefault();
+        setShowLegoModal(false);
       }
     };
     window.addEventListener('keydown', onGlobalEscape);
     return () => window.removeEventListener('keydown', onGlobalEscape);
-  }, [showSettings, showCharInfo, showBoosterShop, showRewardsHub, showRankedMapVote]);
+  }, [showSettings, showCharInfo, showBoosterShop, showRewardsHub, showRankedMapVote, showArcadeModal, showLegoModal]);
 
   const autostartTriggeredRef = useRef(false);
   useEffect(() => {
@@ -33172,6 +33998,54 @@ export default function App() {
         beachDudeSolarMeteorRef.current = stepBeachDudeSolarMeteor(beachDudeSolarMeteorRef.current, ts);
       }
 
+      // Step LEGO Man Speed VFX & Far M1 Speed-Brick Bolt Collisions
+      {
+        const lsVfx = legoSpeedVfxRef.current;
+        if (
+          lsVfx.afterimages.length > 0 ||
+          lsVfx.bolts.length > 0 ||
+          lsVfx.cannons.length > 0 ||
+          lsVfx.mirages.length > 0 ||
+          lsVfx.vortices.length > 0 ||
+          lsVfx.impacts.length > 0 ||
+          lsVfx.bricks.length > 0
+        ) {
+          stepLegoSpeedVfx(
+            lsVfx,
+            ts,
+            dimensionsRef.current.height - 160,
+            dimensionsRef.current.width
+          );
+          for (let i = 0; i < lsVfx.bolts.length; i++) {
+            const b = lsVfx.bolts[i];
+            if (!b.hitDealt) {
+              const ownerIsPlayer = legoSpeedBoltOwnersRef.current.get(b) ?? (b.dir === 1);
+              const owner = ownerIsPlayer ? p1 : p2;
+              const opp = ownerIsPlayer ? p2 : p1;
+              if (opp && !opp.isKO) {
+                const dist = Math.hypot(opp.pos.x - b.x, (opp.pos.y - 56) - b.y);
+                if (dist <= 48) {
+                  b.hitDealt = true;
+                  b.life = 0;
+                  if (owner) {
+                    owner.totalHits++;
+                    if (owner.isPlayer) {
+                      setComboCount(owner.totalHits);
+                      maxComboRef.current = Math.max(maxComboRef.current, owner.totalHits);
+                    }
+                  }
+                  opp.takeHit('legospeed_far_bolt', b.dir);
+                  soundFx.playHit(65, owner ? owner.totalHits : 1, true);
+                  spawnLegoSpeedBrickExplosion(lsVfx, opp.pos.x, opp.pos.y - 58, b.dir, 10, true);
+                  triggerImpact(opp.pos.x, opp.pos.y - 58, '#F5CD2F', true);
+                  screenShakeRef.current = Math.max(screenShakeRef.current, 14);
+                }
+              }
+            }
+          }
+        }
+      }
+
       if (narutoKunaiRef.current.length > 0) {
         const steppedKunai = stepNarutoKunai(narutoKunaiRef.current, ts, dimensionsRef.current.width);
         const remainingKunai: NarutoKunaiProjectile[] = [];
@@ -33800,6 +34674,138 @@ export default function App() {
         }
       }
 
+      if (activeMapIdRef.current === 'lego_world' && p1 && p2) {
+        const arenaW = dimensionsRef.current.width;
+        const arenaH = dimensionsRef.current.height;
+        const legoFloorY = arenaH - 160;
+        const legoWallM = getResponsiveWallMargin(arenaW);
+        const smashesThisStep = stepLegoWorldState(
+          legoWorldStateRef.current,
+          [
+            {
+              x: p1.pos.x,
+              y: p1.pos.y,
+              vx: p1.vel.x,
+              vy: p1.vel.y,
+              dir: p1.dir,
+              state: p1.state,
+              isKO: p1.isKO,
+            },
+            {
+              x: p2.pos.x,
+              y: p2.pos.y,
+              vx: p2.vel.x,
+              vy: p2.vel.y,
+              dir: p2.dir,
+              state: p2.state,
+              isKO: p2.isKO,
+            },
+          ],
+          ts,
+          arenaW,
+          legoFloorY,
+          legoWallM,
+          graphicsQualityRef.current
+        );
+        if (smashesThisStep > 0) {
+          screenShakeRef.current = Math.max(screenShakeRef.current, 8);
+          if (matchArenaRef.current) {
+            matchArenaRef.current.dataset.legoSmashes = String(legoWorldStateRef.current.totalBrickSmashes);
+          }
+        }
+      }
+
+      // In-Match Golden Loot Orbs (spawn in Ranked/Quick matches for instant Coins, Shards, or Ult charge)
+      if (matchTypeRef.current !== 'training' && !matchEndedRef.current && p1 && p2 && !p1.isKO && !p2.isKO) {
+        const orbArenaW = dimensionsRef.current.width;
+        const orbFloorY = dimensionsRef.current.height - 160;
+        nextLootOrbSpawnFrameRef.current -= ts;
+        if (nextLootOrbSpawnFrameRef.current <= 0 && arenaLootOrbsRef.current.length < 2) {
+          nextLootOrbSpawnFrameRef.current = 420;
+          const roll = Math.random();
+          const kind: 'coin' | 'purple_shard' | 'hyper_star' =
+            roll < 0.55 ? 'coin' : roll < 0.85 ? 'purple_shard' : 'hyper_star';
+          const amount = kind === 'coin' ? 250 : kind === 'purple_shard' ? 2 : 15;
+          const spawnX = Math.max(110, Math.min(orbArenaW - 110, orbArenaW * (0.25 + Math.random() * 0.5)));
+          arenaLootOrbsRef.current.push({
+            id: lootOrbIdRef.current++,
+            x: spawnX,
+            y: orbFloorY - 76 - Math.random() * 56,
+            vx: (Math.random() < 0.5 ? -1 : 1) * 1.05,
+            phase: Math.random() * Math.PI * 2,
+            kind,
+            amount,
+            life: 1.0,
+          });
+        }
+
+        const orbs = arenaLootOrbsRef.current;
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const orb = orbs[i];
+          orb.phase += 0.08 * ts;
+          orb.x += orb.vx * ts;
+          orb.y += Math.sin(orb.phase) * 0.55 * ts;
+          orb.life -= 0.0012 * ts;
+          if (orb.x < 70 || orb.x > orbArenaW - 70) {
+            orb.vx *= -1;
+            orb.x = Math.max(70, Math.min(orbArenaW - 70, orb.x));
+          }
+          const p1Hit = Math.hypot(p1.pos.x - orb.x, p1.pos.y - 56 - orb.y) < 58;
+          const p2KnockHit = p2.state === 'hit' && Math.hypot(p2.pos.x - orb.x, p2.pos.y - 56 - orb.y) < 52;
+          if (p1Hit || p2KnockHit) {
+            orbsCollectedInMatchRef.current += 1;
+            soundFx.playLootOrbCollect();
+            let label = '+250 C!';
+            let sub = 'LOOT ORB';
+            let orbColor = '#fde047';
+            if (orb.kind === 'coin') {
+              matchLootCoinsRef.current += orb.amount;
+              grantExtraCoinsAndXp(orb.amount, 0);
+            } else if (orb.kind === 'purple_shard') {
+              grantShards(orb.amount, 0);
+              label = `+${orb.amount} PURPLE!`;
+              sub = 'SHARD ORB';
+              orbColor = '#c084fc';
+            } else {
+              p1.ultMeter = addUltimateCharge(p1.ultMeter, orb.amount);
+              playerUltimateRef.current = p1.ultMeter;
+              setUltMeter(Math.round(p1.ultMeter));
+              label = `+${orb.amount}% ULT!`;
+              sub = 'HYPER STAR';
+              orbColor = '#38bdf8';
+            }
+            const popups = damagePopupsRef.current;
+            if (popups.length >= 16) popups.shift();
+            popups.push({
+              x: orb.x,
+              y: orb.y - 24,
+              vx: 0,
+              vy: -2.4,
+              text: label,
+              subtext: sub,
+              color: orbColor,
+              life: 1.0,
+              maxLife: 1.0,
+              isHeavy: true,
+            });
+            for (let k = 0; k < 10; k++) {
+              particlesRef.current.push({
+                x: orb.x,
+                y: orb.y,
+                vx: (Math.random() - 0.5) * 14,
+                vy: (Math.random() - 0.5) * 14,
+                life: 0.75,
+                color: orbColor,
+                size: 4,
+              });
+            }
+            orbs.splice(i, 1);
+            continue;
+          }
+          if (orb.life <= 0) orbs.splice(i, 1);
+        }
+      }
+
       if (screenShakeRef.current > 0) {
         screenShakeRef.current *= 0.86;
       }
@@ -33870,53 +34876,90 @@ export default function App() {
       const scale = hudScaleRef.current;
       const w = getHudBarWidth(scale);
       const h = 15 * scale;
-      const skew = (right ? -7 : 7) * scale;
+      const isLegoHud = isLegoUiActiveRef.current;
+      const skew = isLegoHud ? 0 : (right ? -7 : 7) * scale;
       const max = maxHp || MAX_HP;
       const pct = Math.max(0, Math.min(1, hp / max));
       const ghostPct = Math.max(pct, Math.min(1, (ghostHp ?? hp) / max));
       const curW = pct * w;
       const ghostW = ghostPct * w;
 
-      // Dark arcade recessed backing
-      ctx.fillStyle = 'rgba(7, 9, 17, 0.92)';
-      traceSkewRect(x, y, w, h, skew);
-      ctx.fill();
-
-      // Trailing damage drain ghost bar + active health fill clipped inside skewed track
-      if (ghostW > 0.5) {
-        ctx.save();
-        traceSkewRect(x, y, w, h, skew);
-        ctx.clip();
+      if (isLegoHud) {
+        // Studded ABS Brick Health Track
+        ctx.fillStyle = '#0B1628';
+        ctx.fillRect(x, y, w, h);
 
         if (ghostW > curW + 1) {
           const gFillX = right ? x + (w - ghostW) : x;
-          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
-          ctx.fillRect(gFillX - Math.abs(skew), y, ghostW + Math.abs(skew) * 2, h);
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(gFillX, y, ghostW, h);
         }
 
         if (curW > 0.5) {
           const fillX = right ? x + (w - curW) : x;
           ctx.fillStyle = color;
-          ctx.fillRect(fillX - Math.abs(skew), y, curW + Math.abs(skew) * 2, h);
-          // Specular top bevel sheen
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
-          ctx.fillRect(fillX - Math.abs(skew), y, curW + Math.abs(skew) * 2, Math.max(2, 3 * scale));
-          // Subtle segment ticks
-          ctx.fillStyle = 'rgba(5, 7, 13, 0.22)';
+          ctx.fillRect(fillX, y, curW, h);
+
+          // Glossy plastic top bevel + LEGO stud notches
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.fillRect(fillX, y, curW, Math.max(2, 3 * scale));
+          const studStep = 16 * scale;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          for (let sx = fillX + 4 * scale; sx < fillX + curW - 6 * scale; sx += studStep) {
+            ctx.fillRect(sx, y + 3.5 * scale, 6 * scale, 3 * scale);
+          }
+          ctx.fillStyle = 'rgba(9, 17, 31, 0.24)';
           for (let t = 1; t <= 3; t++) {
-            const tx = x + (w * t) / 4;
-            ctx.fillRect(tx - 1, y, 1.5, h);
+            ctx.fillRect(x + (w * t) / 4 - 1, y, 2, h);
           }
         }
-        ctx.restore();
-      }
 
-      // Crisp border (danger red pulse when low HP)
-      const isDangerLow = hp > 0 && pct <= 0.25;
-      ctx.strokeStyle = isDangerLow ? 'rgba(248, 113, 113, 0.85)' : 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = isDangerLow ? 1.75 : 1.25;
-      traceSkewRect(x, y, w, h, skew);
-      ctx.stroke();
+        const isDangerLow = hp > 0 && pct <= 0.25;
+        ctx.strokeStyle = isDangerLow ? '#EF4444' : '#09111F';
+        ctx.lineWidth = isDangerLow ? 2.4 : 2;
+        ctx.strokeRect(x, y, w, h);
+      } else {
+        // Dark arcade recessed backing
+        ctx.fillStyle = 'rgba(7, 9, 17, 0.92)';
+        traceSkewRect(x, y, w, h, skew);
+        ctx.fill();
+
+        // Trailing damage drain ghost bar + active health fill clipped inside skewed track
+        if (ghostW > 0.5) {
+          ctx.save();
+          traceSkewRect(x, y, w, h, skew);
+          ctx.clip();
+
+          if (ghostW > curW + 1) {
+            const gFillX = right ? x + (w - ghostW) : x;
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+            ctx.fillRect(gFillX - Math.abs(skew), y, ghostW + Math.abs(skew) * 2, h);
+          }
+
+          if (curW > 0.5) {
+            const fillX = right ? x + (w - curW) : x;
+            ctx.fillStyle = color;
+            ctx.fillRect(fillX - Math.abs(skew), y, curW + Math.abs(skew) * 2, h);
+            // Specular top bevel sheen
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.fillRect(fillX - Math.abs(skew), y, curW + Math.abs(skew) * 2, Math.max(2, 3 * scale));
+            // Subtle segment ticks
+            ctx.fillStyle = 'rgba(5, 7, 13, 0.22)';
+            for (let t = 1; t <= 3; t++) {
+              const tx = x + (w * t) / 4;
+              ctx.fillRect(tx - 1, y, 1.5, h);
+            }
+          }
+          ctx.restore();
+        }
+
+        // Crisp border (danger red pulse when low HP)
+        const isDangerLow = hp > 0 && pct <= 0.25;
+        ctx.strokeStyle = isDangerLow ? 'rgba(248, 113, 113, 0.85)' : 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = isDangerLow ? 1.75 : 1.25;
+        traceSkewRect(x, y, w, h, skew);
+        ctx.stroke();
+      }
 
       const isNarrow = dimensionsRef.current.width < 520;
       const nameSize = isNarrow ? Math.round(11 * scale) : Math.round(14 * scale);
@@ -33927,22 +34970,22 @@ export default function App() {
 
       if (right) {
         ctx.font = `800 ${nameSize}px "Barlow Condensed", sans-serif`;
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = isLegoHud ? '#F5CD2F' : '#f8fafc';
         ctx.textAlign = 'right';
         ctx.fillText(nameText, x + w, textY);
 
         ctx.font = `700 ${hpSize}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = pct <= 0.25 ? '#fca5a5' : '#94a3b8';
+        ctx.fillStyle = pct <= 0.25 ? '#fca5a5' : isLegoHud ? '#e2e8f0' : '#94a3b8';
         ctx.textAlign = 'left';
         ctx.fillText(hpText, x, textY);
       } else {
         ctx.font = `800 ${nameSize}px "Barlow Condensed", sans-serif`;
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = isLegoHud ? '#F5CD2F' : '#f8fafc';
         ctx.textAlign = 'left';
         ctx.fillText(nameText, x + Math.max(0, skew * 0.4), textY);
 
         ctx.font = `700 ${hpSize}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = pct <= 0.25 ? '#fca5a5' : '#94a3b8';
+        ctx.fillStyle = pct <= 0.25 ? '#fca5a5' : isLegoHud ? '#e2e8f0' : '#94a3b8';
         ctx.textAlign = 'right';
         ctx.fillText(hpText, x + w, textY);
       }
@@ -33952,50 +34995,72 @@ export default function App() {
       const scale = hudScaleRef.current;
       const w = getHudBarWidth(scale);
       const h = 7 * scale;
-      const skew = 5 * scale;
-
-      ctx.fillStyle = 'rgba(7, 9, 17, 0.92)';
-      traceSkewRect(x, y, w, h, skew);
-      ctx.fill();
-
+      const isLegoHud = isLegoUiActiveRef.current;
+      const skew = isLegoHud ? 0 : 5 * scale;
       const isReady = ult >= 100;
       const curW = (Math.min(100, Math.max(0, ult)) / 100) * w;
 
-      if (isReady) {
-        const hue = (Date.now() / 10) % 360;
-        const color = `hsla(${hue}, 86%, 60%, 1)`;
-        const ultBlur = scaleShadowBlur(14, graphicsQualityRef.current);
-        if (ultBlur > 0) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = ultBlur;
+      if (isLegoHud) {
+        ctx.fillStyle = '#0B1628';
+        ctx.fillRect(x, y, w, h);
+        if (isReady) {
+          ctx.fillStyle = '#F5CD2F';
+          ctx.fillRect(x, y, w, h);
+          const studStep = 14 * scale;
+          ctx.fillStyle = '#D01012';
+          for (let sx = x + 3 * scale; sx < x + w - 5 * scale; sx += studStep) {
+            ctx.fillRect(sx, y + 1.5 * scale, 5 * scale, Math.max(2, h - 3 * scale));
+          }
+        } else if (curW > 0.5) {
+          ctx.fillStyle = '#0055BF';
+          ctx.fillRect(x, y, curW, h);
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(x, y, curW, Math.max(1.5, 2 * scale));
         }
-        ctx.fillStyle = color;
+        ctx.strokeStyle = isReady ? '#F5CD2F' : '#09111F';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x, y, w, h);
+      } else {
+        ctx.fillStyle = 'rgba(7, 9, 17, 0.92)';
         traceSkewRect(x, y, w, h, skew);
         ctx.fill();
 
-        const orbPos = ((Date.now() / 5) % (w + 40)) - 20;
-        if (orbPos > 0 && orbPos < w) {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(x + orbPos, y + h / 2, 4.5 * scale, 0, Math.PI * 2);
+        if (isReady) {
+          const hue = (Date.now() / 10) % 360;
+          const color = `hsla(${hue}, 86%, 60%, 1)`;
+          const ultBlur = scaleShadowBlur(14, graphicsQualityRef.current);
+          if (ultBlur > 0) {
+            ctx.shadowColor = color;
+            ctx.shadowBlur = ultBlur;
+          }
+          ctx.fillStyle = color;
+          traceSkewRect(x, y, w, h, skew);
           ctx.fill();
+
+          const orbPos = ((Date.now() / 5) % (w + 40)) - 20;
+          if (orbPos > 0 && orbPos < w) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x + orbPos, y + h / 2, 4.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (curW > 0.5) {
+          ctx.save();
+          traceSkewRect(x, y, w, h, skew);
+          ctx.clip();
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(x, y, curW + skew, h);
+          ctx.restore();
         }
-      } else if (curW > 0.5) {
-        ctx.save();
+
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = isReady ? 'rgba(253, 224, 71, 0.7)' : 'rgba(148, 163, 184, 0.2)';
+        ctx.lineWidth = 1;
         traceSkewRect(x, y, w, h, skew);
-        ctx.clip();
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x, y, curW + skew, h);
-        ctx.restore();
+        ctx.stroke();
       }
 
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = isReady ? 'rgba(253, 224, 71, 0.7)' : 'rgba(148, 163, 184, 0.2)';
-      ctx.lineWidth = 1;
-      traceSkewRect(x, y, w, h, skew);
-      ctx.stroke();
-
-      ctx.fillStyle = isReady ? '#fde047' : '#94a3b8';
+      ctx.fillStyle = isReady ? '#F5CD2F' : isLegoHud ? '#cbd5e1' : '#94a3b8';
       ctx.font = isReady
         ? `800 ${Math.round(11 * scale)}px "Barlow Condensed", sans-serif`
         : `700 ${Math.round(9.5 * scale)}px "JetBrains Mono", monospace`;
@@ -34017,6 +35082,7 @@ export default function App() {
             activeMatchCharId === 'monkeyking' ||
             activeMatchCharId === 'legoman' ||
             activeMatchCharId === 'legoman2' ||
+            activeMatchCharId === 'legomanspeed' ||
             activeMatchCharId === 'naruto' ||
             activeMatchCharId === 'narutorage1' ||
             activeMatchCharId === 'gangster' ||
@@ -34041,7 +35107,11 @@ export default function App() {
           : activeMatchCharId === 'elemental'
           ? 'ULT READY · [C / V] · B: OUTER EARTH'
           : 'ULT READY · [C / V]';
-      ctx.fillText(isReady ? ultPrompt : `ULTIMATE ${Math.floor(ult)}%`, x, y + 19 * scale);
+      ctx.fillText(
+        isReady ? ultPrompt : `ULTIMATE ${Math.floor(ult)}%`,
+        x,
+        y + (isLegoHud ? 21 : 19) * scale
+      );
     };
 
     const drawEvadeCharges = (
@@ -34055,10 +35125,11 @@ export default function App() {
       const scale = hudScaleRef.current;
       const totalWidth = getHudBarWidth(scale);
       const compactEvades = dimensionsRef.current.width < 460;
+      const isLegoHud = isLegoUiActiveRef.current;
       const pipR = (compactEvades ? 4.2 : 5) * scale;
       const spacing = (compactEvades ? 12 : 15.5) * scale;
 
-      ctx.fillStyle = SUMMER_WIND_EVENT_ACTIVE ? '#f1f5f9' : '#94a3b8';
+      ctx.fillStyle = isLegoHud || SUMMER_WIND_EVENT_ACTIVE ? '#f1f5f9' : '#94a3b8';
       ctx.font = `700 ${Math.round((compactEvades ? 8 : 9.5) * scale)}px "JetBrains Mono", monospace`;
       ctx.textAlign = right ? 'right' : 'left';
 
@@ -34074,40 +35145,55 @@ export default function App() {
         const py = y - 3.5 * scale;
         const hasCharge = i < charges;
 
-        ctx.beginPath();
-        ctx.moveTo(px, py - pipR);
-        ctx.lineTo(px + pipR, py);
-        ctx.lineTo(px, py + pipR);
-        ctx.lineTo(px - pipR, py);
-        ctx.closePath();
-
-        if (hasCharge) {
-          ctx.fillStyle = '#38bdf8';
-          ctx.fill();
-          ctx.strokeStyle = '#bae6fd';
-          ctx.lineWidth = 1.25;
-          ctx.stroke();
-        } else {
-          ctx.fillStyle = '#0f172a';
-          ctx.fill();
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          if (i === charges) {
+        if (isLegoHud) {
+          const brickS = pipR * 1.9;
+          ctx.fillStyle = hasCharge ? '#F5CD2F' : '#0B1628';
+          ctx.fillRect(px - brickS * 0.5, py - brickS * 0.5, brickS, brickS);
+          if (!hasCharge && i === charges) {
             const progress = Math.min(1, timer / 900);
-            ctx.save();
-            ctx.beginPath();
-            ctx.moveTo(px, py - pipR);
-            ctx.lineTo(px + pipR, py);
-            ctx.lineTo(px, py + pipR);
-            ctx.lineTo(px - pipR, py);
-            ctx.closePath();
-            ctx.clip();
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
-            const fillH = pipR * 2 * progress;
-            ctx.fillRect(px - pipR, py + pipR - fillH, pipR * 2, fillH);
-            ctx.restore();
+            const fillH = brickS * progress;
+            ctx.fillStyle = 'rgba(245, 205, 47, 0.72)';
+            ctx.fillRect(px - brickS * 0.5, py + brickS * 0.5 - fillH, brickS, fillH);
+          }
+          ctx.strokeStyle = hasCharge ? '#09111F' : '#334155';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(px - brickS * 0.5, py - brickS * 0.5, brickS, brickS);
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(px, py - pipR);
+          ctx.lineTo(px + pipR, py);
+          ctx.lineTo(px, py + pipR);
+          ctx.lineTo(px - pipR, py);
+          ctx.closePath();
+
+          if (hasCharge) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#0f172a';
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            if (i === charges) {
+              const progress = Math.min(1, timer / 900);
+              ctx.save();
+              ctx.beginPath();
+              ctx.moveTo(px, py - pipR);
+              ctx.lineTo(px + pipR, py);
+              ctx.lineTo(px, py + pipR);
+              ctx.lineTo(px - pipR, py);
+              ctx.closePath();
+              ctx.clip();
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+              const fillH = pipR * 2 * progress;
+              ctx.fillRect(px - pipR, py + pipR - fillH, pipR * 2, fillH);
+              ctx.restore();
+            }
           }
         }
       }
@@ -34135,6 +35221,31 @@ export default function App() {
       } else if (currentMapId === 'miyagi_dojo') {
         ctx.fillStyle = '#180e08';
         ctx.fillRect(0, 0, fullCanvasW, height);
+      } else if (currentMapId === 'lego_world') {
+        const bgCache = getOrBuildLegoWorldCache(
+          legoWorldBgCacheRef.current,
+          fullCanvasW,
+          height,
+          activeQuality,
+          Math.round(height - 160)
+        );
+        legoWorldBgCacheRef.current = bgCache;
+        ctx.drawImage(bgCache.canvas, 0, 0);
+      } else if (isLegoUiActiveRef.current) {
+        // Season 2 LEGO Universe Baseplate Navy Studded Arena Sky
+        ctx.fillStyle = '#0B1628';
+        ctx.fillRect(0, 0, fullCanvasW, height);
+        if (!lowQ) {
+          ctx.fillStyle = 'rgba(245, 205, 47, 0.045)';
+          const studGrid = 44;
+          for (let sx = 20; sx < fullCanvasW; sx += studGrid) {
+            for (let sy = 20; sy < height - 160; sy += studGrid) {
+              ctx.beginPath();
+              ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
       } else if (SUMMER_WIND_EVENT_ACTIVE) {
         // Summer Wind Chapter 1 Sunlit Beach Shoreline Sky & Ocean Backdrop
         const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
@@ -34309,6 +35420,35 @@ export default function App() {
         );
         miyagiDojoBgCacheRef.current = dojoBgCache;
         drawMiyagiDojoWorldStage(ctx, width, height, floorY, wallM, activeQuality, miyagiDojoStateRef.current, dojoBgCache);
+      } else if (currentMapId === 'lego_world') {
+        drawLegoWorldStage(
+          ctx,
+          legoWorldStateRef.current,
+          width,
+          height,
+          floorY,
+          wallM,
+          activeQuality
+        );
+      } else if (isLegoUiActiveRef.current) {
+        // Season 2 LEGO Baseplate Stage Walls & Green Studded Floor Rail
+        const wallWidth = Math.min(34, Math.max(18, wallM * 0.44));
+        ctx.fillStyle = '#D01012';
+        ctx.fillRect(wallM - wallWidth * 0.5, -height * 3, wallWidth, floorY + height * 3);
+        ctx.fillStyle = '#0055BF';
+        ctx.fillRect(width - wallM - wallWidth * 0.5, -height * 3, wallWidth, floorY + height * 3);
+
+        ctx.fillStyle = '#081224';
+        ctx.fillRect(-width, floorY, width * 3, 240);
+        ctx.fillStyle = '#16A34A';
+        ctx.fillRect(-width, floorY - 2, width * 3, 10);
+        ctx.fillStyle = '#F5CD2F';
+        ctx.fillRect(-width, floorY + 8, width * 3, 4);
+        ctx.fillStyle = '#22C55E';
+        const studStep = lowQ ? 44 : 28;
+        for (let sx = -width; sx < width * 2; sx += studStep) {
+          ctx.fillRect(sx, floorY - 7, 14, 5);
+        }
       } else if (SUMMER_WIND_EVENT_ACTIVE) {
         // Summer Wind Chapter 1 Sunlit Coral Shore Borders & Golden Sand Deck
         ctx.strokeStyle = 'rgba(14, 116, 144, 0.72)';
@@ -34988,6 +36128,7 @@ export default function App() {
         animFrame: p1.animFrame,
         isLowQuality: lowQ,
       });
+      drawLegoSpeedWorldVfx(ctx, legoSpeedVfxRef.current, p1.animFrame, lowQ);
       drawNarutoWorldVfx(ctx, {
         kunai: narutoKunaiRef.current,
         clones: narutoClonesRef.current,
@@ -35013,6 +36154,38 @@ export default function App() {
         animFrame: p1.animFrame,
         isLowQuality: lowQ,
       });
+
+      // Draw In-Match Golden / Shard / Hyper Loot Orbs
+      if (arenaLootOrbsRef.current.length > 0) {
+        for (let i = 0; i < arenaLootOrbsRef.current.length; i++) {
+          const orb = arenaLootOrbsRef.current[i];
+          const primary =
+            orb.kind === 'coin' ? '#fbbf24' : orb.kind === 'purple_shard' ? '#c084fc' : '#38bdf8';
+          const tag = orb.kind === 'coin' ? '+250C' : orb.kind === 'purple_shard' ? '+2P' : '+ULT';
+          ctx.save();
+          ctx.translate(orb.x, orb.y);
+          ctx.globalAlpha = Math.min(1, orb.life * 2.2);
+          ctx.strokeStyle = primary;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 17 + Math.sin(orb.phase * 2) * 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.rotate(orb.phase * 0.7);
+          ctx.fillStyle = primary;
+          ctx.fillRect(-9, -9, 18, 18);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-9, -9, 18, 18);
+          ctx.rotate(-orb.phase * 0.7);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(tag, 0, -23);
+          ctx.restore();
+        }
+      }
 
       // Particles (skipped in Potato mode; fast fillRect blits on Medium/Low)
       if (gfxCfg.maxActiveParticles > 0 && gfxCfg.allowHitSparks && particlesRef.current.length > 0) {
@@ -36235,6 +37408,402 @@ export default function App() {
       );
     }
 
+    if (isLegoUiActive) {
+      return (
+        <div
+          className={`fixed inset-0 z-[999] flex items-center justify-center p-2 sm:p-4 bg-[#0B1628]/88 ${modalBlurCls}`}
+          style={{ paddingRight: rightDeadZonePx > 0 ? `${rightDeadZonePx + 12}px` : undefined }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="settings-modal-title"
+            className="lego-brick-card rounded-lg w-full max-w-lg max-h-[90dvh] overflow-hidden text-slate-50 flex flex-col"
+          >
+            <div className="lego-stud-strip h-2.5 bg-[#F5CD2F] border-b-2 border-[#09111F] shrink-0" />
+            <div className="p-4 sm:p-5 border-b-2 border-[#09111F] flex items-center justify-between bg-[#0B1628] shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-md lego-brick-yellow flex items-center justify-center shrink-0">
+                  <Sliders className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="settings-modal-title" className="font-display text-lg sm:text-xl font-black uppercase tracking-wider text-white truncate">
+                    {LEGO_EVENT_SEASON_LABEL} · Settings
+                  </h2>
+                  <p className="font-num text-[10px] sm:text-[11px] text-[#F5CD2F] font-bold truncate">
+                    UI SCALE · SAFE EDGE · ANTI-LAG TIERS · FULLSCREEN
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSettings(false);
+                  setShowResetConfirm(false);
+                }}
+                aria-label="Close settings"
+                className="w-9 h-9 rounded-md lego-brick-red text-white flex items-center justify-center transition-all cursor-pointer pointer-events-auto shrink-0 active:translate-y-0.5"
+              >
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="font-display text-sm font-extrabold uppercase tracking-wider text-[#F5CD2F]">
+                    Right Crack &amp; Dead-Zone Safe Area
+                  </label>
+                  <span className="font-num text-[11px] font-bold text-[#FEF08A]">
+                    {rightSafePercent}% ({rightDeadZonePx}px)
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 mb-2.5 leading-snug">
+                  Shift all fighters, HUD bars, menus, and touch buttons away from a cracked or dark right screen edge:
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                  {[
+                    { pct: 0, label: '0% Off' },
+                    { pct: 12, label: '12% Notch' },
+                    { pct: 30, label: '30% Crack' },
+                    { pct: 50, label: '50% Split' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.pct}
+                      type="button"
+                      onClick={() => updateRightSafePercent(opt.pct)}
+                      className={`rounded-md py-2 px-2 text-center font-num font-bold text-[11px] transition-all cursor-pointer active:translate-y-0.5 ${
+                        rightSafePercent === opt.pct
+                          ? 'lego-brick-yellow'
+                          : 'lego-brick-dark text-slate-200 hover:border-[#F5CD2F]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="p-3 rounded-md lego-brick-dark">
+                  <div className="flex items-center justify-between text-[10px] font-num text-slate-300 mb-2">
+                    <span>SAFE AREA SLIDER (0% – 65%)</span>
+                    <span className="text-[#F5CD2F] font-bold">Playable {playableWidth}px / {viewportSize.width}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={65}
+                    step={1}
+                    value={rightSafePercent}
+                    onChange={(e) => updateRightSafePercent(Number(e.target.value))}
+                    aria-label="Right dead zone percentage"
+                    className="lego-range w-full cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t-2 border-[#1e3a6d]">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="font-display text-sm font-extrabold uppercase tracking-wider text-[#F5CD2F]">
+                    Small Phone &amp; UI Scale
+                  </label>
+                  <span className="font-num text-[11px] font-bold text-[#FEF08A]">
+                    {Math.round(uiScale * 100)}%
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 mb-2.5">
+                  Compact presets keep touch buttons and health bars clear on narrow screens:
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+                  {[
+                    { id: 'small_phone' as const, title: 'Small Phone', sub: '85% Fit' },
+                    { id: 'compact' as const, title: 'Compact', sub: '72% Mini' },
+                    { id: 'standard' as const, title: 'Standard', sub: '100%' },
+                    { id: 'mobile_large' as const, title: 'Large Touch', sub: '122%' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => updateUiPreset(p.id)}
+                      className={`rounded-md p-2.5 text-left transition-all cursor-pointer active:translate-y-0.5 ${
+                        uiPreset === p.id
+                          ? 'lego-brick-yellow'
+                          : 'lego-brick-dark text-slate-200 hover:border-[#F5CD2F]'
+                      }`}
+                    >
+                      <div className="font-display font-extrabold text-xs uppercase tracking-wide leading-tight">{p.title}</div>
+                      <div className="font-num text-[10px] opacity-85 mt-0.5">{p.sub}</div>
+                    </button>
+                  ))}
+                </div>
+                <div className="p-3 rounded-md lego-brick-dark">
+                  <div className="flex items-center justify-between text-[10px] font-num text-slate-300 mb-2">
+                    <span>CUSTOM UI SCALE (65% – 130%)</span>
+                    <span className="text-[#F5CD2F] font-bold">{Math.round(uiScale * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={65}
+                    max={130}
+                    step={1}
+                    value={Math.round(uiScale * 100)}
+                    onChange={(e) => updateCustomUiScale(Number(e.target.value) / 100)}
+                    aria-label="Custom UI scale percentage"
+                    className="lego-range w-full cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-4 border-t-2 border-[#1e3a6d] space-y-3">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="font-display text-sm font-extrabold uppercase tracking-wider text-emerald-300">
+                      Graphics &amp; Anti-Lag Quality
+                    </div>
+                    <span className="font-num text-[11px] font-bold text-emerald-300">
+                      {qualityConfig.label.toUpperCase()} ({qualityConfig.badge})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 mb-2.5 leading-snug">
+                    Select a performance tier to scale particles, glow shadows, trails, craters, grid lines, and blur:
+                  </p>
+                  <div className="grid grid-cols-5 gap-1.5 mb-2.5">
+                    {GRAPHICS_QUALITY_ORDER.map((tierId) => {
+                      const tier = GRAPHICS_QUALITY_CONFIG[tierId];
+                      const active = graphicsQuality === tierId;
+                      return (
+                        <button
+                          key={tierId}
+                          type="button"
+                          id={`btn-gfx-${tierId}`}
+                          onClick={() => updateGraphicsQuality(tierId)}
+                          className={`rounded-md py-2 px-1 text-center transition-all cursor-pointer active:translate-y-0.5 ${
+                            active
+                              ? 'lego-brick-yellow'
+                              : 'lego-brick-dark text-slate-200 hover:border-[#F5CD2F]'
+                          }`}
+                        >
+                          <div className="font-display font-black text-xs uppercase leading-tight tracking-wide">
+                            {tier.shortLabel}
+                          </div>
+                          <div className="font-num text-[8.5px] opacity-80 mt-0.5 truncate">
+                            {tier.badge}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="p-3 rounded-md lego-brick-dark text-[10px] font-num space-y-2">
+                    <div className="font-body text-[11px] text-slate-100 leading-snug">{qualityConfig.description}</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1.5 border-t border-white/10 text-[9.5px] text-slate-300">
+                      <div>PARTICLES <strong className="text-white">{Math.round(qualityConfig.particleMultiplier * 100)}%</strong></div>
+                      <div>GLOW <strong className="text-white">{qualityConfig.allowGlow ? `${Math.round(qualityConfig.shadowBlurScale * 100)}%` : 'OFF'}</strong></div>
+                      <div>TRAILS <strong className="text-white">{qualityConfig.allowTrails ? `CAP ${qualityConfig.maxAfterimages}` : 'OFF'}</strong></div>
+                      <div>GRID <strong className="text-white">{qualityConfig.allowArenaGrid ? (qualityConfig.gridStepPx > 120 ? 'SPARSE' : 'FULL') : 'OFF'}</strong></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div>
+                    <div className="font-display text-sm font-extrabold uppercase tracking-wider text-[#F5CD2F] flex items-center gap-1.5">
+                      {sfxMuted ? <VolumeX className="w-4 h-4 text-[#D01012]" /> : <Volume2 className="w-4 h-4 text-[#F5CD2F]" />}
+                      <span>Sound Effects (Brick Synth SFX)</span>
+                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5">
+                      Combo chimes, brick impacts, speedforce whooshes, and reward fanfare.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!sfxMuted}
+                    onClick={toggleSfx}
+                    aria-label="Toggle sound effects"
+                    className={`relative w-12 h-6 rounded-md transition-colors shrink-0 cursor-pointer border-2 border-[#09111F] ${
+                      !sfxMuted ? 'bg-[#16A34A]' : 'bg-slate-800'
+                    }`}
+                  >
+                    <div
+                      className={`absolute top-0.5 w-4 h-4 bg-[#F5CD2F] border border-[#09111F] rounded-sm transition-transform ${
+                        !sfxMuted ? 'translate-x-6' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div>
+                    <div className="font-display text-sm font-extrabold uppercase tracking-wider text-sky-300">
+                      Camera Screen Shake
+                    </div>
+                    <div className="text-[11px] text-slate-300 mt-0.5">
+                      Toggle impact camera shake during heavy hits and ultimates.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={screenShakeEnabled}
+                    onClick={toggleScreenShake}
+                    aria-label="Toggle camera screen shake"
+                    className={`relative w-12 h-6 rounded-md transition-colors shrink-0 cursor-pointer border-2 border-[#09111F] ${
+                      screenShakeEnabled ? 'bg-[#0055BF]' : 'bg-slate-800'
+                    }`}
+                  >
+                    <div
+                      className={`absolute top-0.5 w-4 h-4 bg-[#F5CD2F] border border-[#09111F] rounded-sm transition-transform ${
+                        screenShakeEnabled ? 'translate-x-6' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t-2 border-[#1e3a6d] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-1.5">
+                    <Monitor className="w-4 h-4 text-[#F5CD2F]" />
+                    Fullscreen Display
+                  </span>
+                  <span className={`font-num text-[10px] font-bold uppercase ${
+                    isFullscreen ? (isNativeFullscreen ? 'text-emerald-300' : 'text-[#F5CD2F]') : 'text-slate-300'
+                  }`}>
+                    {isFullscreen ? (isNativeFullscreen ? 'MONITOR FULLSCREEN' : 'IMMERSIVE VIEWPORT') : 'WINDOWED'}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className={`rounded-md w-full py-2.5 font-display font-extrabold text-sm uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                    isFullscreen ? 'lego-brick-green text-white' : 'lego-brick-blue text-white'
+                  }`}
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                  {isFullscreen ? 'Exit Fullscreen Mode' : 'Enter Fullscreen Mode'}
+                </button>
+
+                {isInIframe && (
+                  <div className="p-3 rounded-md lego-brick-dark text-[11px] text-slate-100 leading-relaxed">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="font-display font-extrabold text-xs tracking-wider text-[#F5CD2F] flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5" /> PREVIEW SANDBOX DETECTED
+                      </span>
+                      <span className="font-num text-[9px] text-sky-300 font-bold uppercase">EMBEDDED FRAME</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300 mb-2">
+                      Monitor fullscreen can be blocked inside embedded frames. Launch in a dedicated tab for full native display:
+                    </p>
+                    <a
+                      href={typeof window !== 'undefined' ? window.location.href : '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lego-cta-brick rounded-md w-full py-2 px-3 font-display font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Open Dedicated Tab</span>
+                    </a>
+                  </div>
+                )}
+
+                {isChromeIOS && !isStandalonePWA && (
+                  <div className="p-3 rounded-md lego-brick-dark text-[11px] text-amber-100 leading-relaxed">
+                    <div className="font-display font-extrabold text-xs tracking-wider text-[#F5CD2F] mb-1 uppercase">
+                      Chrome on iOS Fullscreen Tip
+                    </div>
+                    <p className="text-[10px] text-slate-300 mb-2">
+                      Add to Home Screen via Share to launch borderless without the URL bar.
+                    </p>
+                  </div>
+                )}
+
+                {isSafari && !isChromeIOS && !isStandalonePWA && (
+                  <div className="p-2.5 rounded-md lego-brick-dark text-[10px] text-amber-100 leading-relaxed">
+                    <strong>Safari on iOS:</strong> Tap Share &rarr; Add to Home Screen for borderless play.
+                  </div>
+                )}
+
+                {isStandalonePWA && (
+                  <div className="p-2.5 rounded-md lego-brick-green text-[10px] text-white font-num flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" /> STANDALONE FULLSCREEN ACTIVE
+                  </div>
+                )}
+
+                {!isIOS && !isInIframe && (
+                  <div className="p-2.5 rounded-md lego-brick-dark text-[10px] text-slate-300 font-num flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5 text-[#F5CD2F] shrink-0" />
+                    <span>Press F11 or click Enter Fullscreen Mode for native display.</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t-2 border-[#1e3a6d] space-y-3">
+                <button
+                  type="button"
+                  onClick={resetDisplayDefaults}
+                  className="lego-brick-dark rounded-md w-full py-2 text-slate-100 font-display font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5 hover:border-[#F5CD2F]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Restore Display Defaults
+                </button>
+
+                <div className="pt-3 border-t-2 border-[#D01012]/40">
+                  <span className="font-display text-sm font-extrabold uppercase tracking-wider text-[#f87171] flex items-center gap-1.5 mb-1">
+                    <ShieldAlert className="w-4 h-4" /> Danger Zone
+                  </span>
+                  <p className="text-[11px] text-slate-300 mb-2">
+                    Reset all XP, ranks, rings, coins, and wins back to Novice I (0 XP and 40,000 Welcome Coins):
+                  </p>
+                  {!showResetConfirm ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowResetConfirm(true)}
+                      className="lego-brick-red rounded-md w-full py-2 text-white font-display font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer pointer-events-auto"
+                    >
+                      Reset All Ranks &amp; Rings
+                    </button>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleResetProfile();
+                          setShowSettings(false);
+                          setShowResetConfirm(false);
+                        }}
+                        className="lego-brick-red rounded-md w-full py-2.5 text-white font-display font-black text-sm uppercase tracking-widest transition-all cursor-pointer pointer-events-auto"
+                      >
+                        Confirm Complete Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowResetConfirm(false)}
+                        className="lego-brick-dark rounded-md w-full py-2 text-slate-200 font-display font-bold text-xs uppercase cursor-pointer pointer-events-auto transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3 sm:p-4 bg-[#0B1628] border-t-2 border-[#09111F] flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSettings(false);
+                  setShowResetConfirm(false);
+                }}
+                className="lego-cta-brick rounded-md px-6 py-2 font-display font-black text-sm uppercase tracking-widest cursor-pointer pointer-events-auto flex items-center justify-center"
+              >
+                <span>DONE</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div
         className={`fixed inset-0 z-[999] flex items-center justify-center p-2 sm:p-4 bg-[#03192b]/82 ${modalBlurCls}`}
@@ -36693,7 +38262,11 @@ export default function App() {
           color: `${activeTheme.primary}cc`,
         },
   });
-  const appWrapperClass = SUMMER_WIND_EVENT_ACTIVE
+  const appWrapperClass = isLegoUiActive
+    ? (isFullscreen && !isNativeFullscreen
+        ? 'fixed inset-0 w-screen h-[100dvh] z-40 bg-[#0B1628] overflow-hidden select-none'
+        : 'relative w-full h-full bg-[#0B1628] overflow-hidden select-none')
+    : SUMMER_WIND_EVENT_ACTIVE
     ? (isFullscreen && !isNativeFullscreen
         ? 'fixed inset-0 w-screen h-[100dvh] z-40 bg-[#04233b] overflow-hidden select-none'
         : 'relative w-full h-full bg-[#04233b] overflow-hidden select-none')
@@ -36715,7 +38288,9 @@ export default function App() {
       {!isLoading && screen !== 'match' && floatingMsg.show && (
         <div
           className={
-            SUMMER_WIND_EVENT_ACTIVE
+            isLegoUiActive
+              ? 'fixed top-3 z-[90] -translate-x-1/2 px-4 py-1.5 rounded-md lego-brick-card border-2 border-[#F5CD2F] text-[#F5CD2F] font-num text-[11px] font-black pointer-events-none'
+              : SUMMER_WIND_EVENT_ACTIVE
               ? 'fixed top-3 z-[90] -translate-x-1/2 px-4 py-1.5 rounded-xl sw-ocean-glass border border-cyan-300/60 text-amber-200 font-num text-[11px] font-bold shadow-[0_8px_28px_rgba(2,18,34,0.65)] pointer-events-none animate-[sw-burst-pop_0.25s_cubic-bezier(0.22,1,0.36,1)]'
               : 'fixed top-3 z-[90] -translate-x-1/2 px-3.5 py-1.5 arcade-chamfer-sm bg-slate-900/95 border border-amber-400/50 text-amber-200 font-num text-[11px] font-bold shadow-lg pointer-events-none'
           }
@@ -36754,6 +38329,14 @@ export default function App() {
           onOpenCrates={() => setShowVictoryCrate(true)}
           onToggleBooster={handleToggleBooster}
           onOpenBoosterShop={() => setShowBoosterShop(true)}
+          addictingHub={addictingHub}
+          legoEvent={legoEvent}
+          legoSnapshot={legoSnapshot}
+          onOpenArcade={() => {
+            setArcadeInitialTab('scratch');
+            setShowArcadeModal(true);
+          }}
+          onOpenLegoTeaser={() => setShowLegoModal(true)}
           onOpenCharacterSelect={() => {
             setPendingMatch(null);
             setScreen('character_select');
@@ -36763,7 +38346,7 @@ export default function App() {
             openCharSelectBeforeMatch({
               type: 'quick',
               difficulty,
-              mapId: 'classic',
+              mapId: isLegoUiActive ? 'lego_world' : 'classic',
             })
           }
           onStartTraining={(mode, difficulty, mapId) =>
@@ -36771,7 +38354,7 @@ export default function App() {
               type: 'training',
               trainingMode: mode,
               difficulty,
-              mapId: mapId || 'classic',
+              mapId: mapId || (isLegoUiActive ? 'lego_world' : 'classic'),
             })
           }
           onOpenSettings={() => {
@@ -36832,7 +38415,11 @@ export default function App() {
             setShardWallet(nextWallet);
           }}
           onPlayMatch={(customId) => {
-            const quickConfig = { type: 'quick' as const, difficulty: 'medium' as const, mapId: 'classic' as const };
+            const quickConfig = {
+              type: 'quick' as const,
+              difficulty: 'medium' as const,
+              mapId: (isLegoUiActive ? 'lego_world' : 'classic') as ArenaMapId,
+            };
             setSelectedCharacterId(customId);
             saveSelectedCharacter(customId);
             setPendingMatch(quickConfig);
@@ -36841,7 +38428,12 @@ export default function App() {
             launchMatchWithChar(customId, quickConfig);
           }}
           onTrain={(customId) => {
-            const trainConfig = { type: 'training' as const, trainingMode: 'dummy' as const, difficulty: 'medium' as const, mapId: 'classic' as const };
+            const trainConfig = {
+              type: 'training' as const,
+              trainingMode: 'dummy' as const,
+              difficulty: 'medium' as const,
+              mapId: (isLegoUiActive ? 'lego_world' : 'classic') as ArenaMapId,
+            };
             setSelectedCharacterId(customId);
             saveSelectedCharacter(customId);
             setPendingMatch(trainConfig);
@@ -36915,8 +38507,11 @@ export default function App() {
           data-map={activeMapId}
           data-gfx={graphicsQuality}
           data-dojo-crashes="0"
+          data-lego-smashes="0"
           className={
-            SUMMER_WIND_EVENT_ACTIVE
+            isLegoUiActive
+              ? 'relative w-full h-full bg-[#0B1628] overflow-hidden select-none touch-none'
+              : SUMMER_WIND_EVENT_ACTIVE
               ? 'relative w-full h-full bg-[#06263d] overflow-hidden select-none touch-none'
               : 'relative w-full h-full bg-[#050507] overflow-hidden select-none touch-none'
           }
@@ -36932,8 +38527,10 @@ export default function App() {
 
           {/* Top Header Bar - Stays strictly inside playableWidth */}
           {(() => {
-            const topBarBlur = !SUMMER_WIND_EVENT_ACTIVE && qualityConfig.allowBackdropBlur ? 'backdrop-blur-md' : '';
-            const barBtnBase = SUMMER_WIND_EVENT_ACTIVE
+            const topBarBlur = !isLegoUiActive && !SUMMER_WIND_EVENT_ACTIVE && qualityConfig.allowBackdropBlur ? 'backdrop-blur-md' : '';
+            const barBtnBase = isLegoUiActive
+              ? 'px-2.5 py-1 rounded-md lego-brick-dark hover:border-[#F5CD2F] text-white font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1'
+              : SUMMER_WIND_EVENT_ACTIVE
               ? 'px-2.5 py-1 rounded-xl bg-[#072b47]/92 hover:bg-[#0a3a5e] border border-cyan-300/40 text-cyan-50 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 shadow-md'
               : `px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} shadow-md`;
             return (
@@ -36974,7 +38571,9 @@ export default function App() {
               <button
                 type="button"
                 className={
-                  SUMMER_WIND_EVENT_ACTIVE
+                  isLegoUiActive
+                    ? 'px-2.5 py-1 rounded-md lego-brick-blue text-white font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1'
+                    : SUMMER_WIND_EVENT_ACTIVE
                     ? `px-2.5 py-1 rounded-xl bg-cyan-500/25 hover:bg-cyan-400/35 border border-cyan-300/60 text-cyan-100 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`
                     : `px-2 py-1 rounded-lg bg-sky-950/80 hover:bg-sky-900 border border-sky-500/50 text-sky-300 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`
                 }
@@ -36990,7 +38589,9 @@ export default function App() {
                     type="button"
                     id="btn-training-switch-char"
                     className={
-                      SUMMER_WIND_EVENT_ACTIVE
+                      isLegoUiActive
+                        ? 'px-2.5 py-1 rounded-md lego-brick-yellow font-mono text-[10px] sm:text-[11px] font-black transition-all cursor-pointer flex items-center gap-1'
+                        : SUMMER_WIND_EVENT_ACTIVE
                         ? `px-2.5 py-1 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/70 text-amber-100 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`
                         : `px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`
                     }
@@ -37021,22 +38622,32 @@ export default function App() {
                         dimensionsRef.current.width,
                         getResponsiveWallMargin(dimensionsRef.current.width)
                       );
+                      resetLegoWorldState(
+                        legoWorldStateRef.current,
+                        dimensionsRef.current.width,
+                        getResponsiveWallMargin(dimensionsRef.current.width)
+                      );
                       if (matchArenaRef.current) {
                         matchArenaRef.current.dataset.dojoCrashes = '0';
+                        matchArenaRef.current.dataset.legoSmashes = '0';
                       }
                       setPendingMatch((prev) => (prev ? { ...prev, mapId: nextMap } : prev));
                       showFloatingText(`MAP: ${ARENA_MAPS[nextMap].name.toUpperCase()}`);
                     }}
-                    className={`px-2 py-1 ${SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${topBarBlur} ${
-                      activeMapId === 'miyagi_dojo'
+                    className={`px-2 py-1 ${isLegoUiActive ? 'rounded-md' : SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap ${topBarBlur} ${
+                      activeMapId === 'lego_world'
+                        ? 'bg-[#F5CD2F]/25 hover:bg-[#F5CD2F]/35 border-[#F5CD2F] text-[#FEF08A]'
+                        : activeMapId === 'miyagi_dojo'
                         ? 'bg-emerald-500/25 hover:bg-emerald-500/35 border-emerald-400/70 text-emerald-200'
                         : activeMapId === 'frozen_tundra'
                         ? 'bg-sky-500/25 hover:bg-sky-500/35 border-sky-400/70 text-sky-200'
+                        : isLegoUiActive
+                        ? 'lego-brick-dark text-white'
                         : SUMMER_WIND_EVENT_ACTIVE
                         ? 'bg-[#072b47]/88 hover:bg-[#0a3a5e] border-cyan-300/40 text-cyan-50'
                         : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-slate-200'
                     }`}
-                    title="Cycle Arena Map for free in Training (Classic / Frozen Tundra / Miyagi-Do's Dojo)"
+                    title="Cycle Arena Map for free in Training (Lego Man World / Classic / Frozen Tundra / Miyagi-Do's Dojo)"
                   >
                     <span>{playableWidth < 440 ? ARENA_MAPS[activeMapId].shortName : `MAP: ${ARENA_MAPS[activeMapId].shortName}`}</span>
                   </button>
@@ -37046,7 +38657,9 @@ export default function App() {
 
             {playableWidth >= 560 && (
               <div className={
-                SUMMER_WIND_EVENT_ACTIVE
+                isLegoUiActive
+                  ? 'hidden sm:flex items-center gap-1.5 px-3.5 py-0.5 rounded-md lego-brick-dark text-[10px] font-num text-slate-100'
+                  : SUMMER_WIND_EVENT_ACTIVE
                   ? `hidden sm:flex items-center gap-1.5 px-3.5 py-0.5 rounded-xl bg-[#072b47]/82 border border-cyan-300/35 text-[10px] font-num text-cyan-100 ${topBarBlur}`
                   : `hidden sm:flex items-center gap-1.5 px-3 py-0.5 arcade-chamfer-sm bg-slate-950/75 border border-slate-800/80 text-[10px] font-num text-slate-400 ${topBarBlur}`
               }>
@@ -37056,7 +38669,9 @@ export default function App() {
                       RANKED vs <strong className="text-white">{opponentInfo.username}</strong> ·{' '}
                       <strong
                         className={
-                          activeMapId === 'miyagi_dojo'
+                          activeMapId === 'lego_world'
+                            ? 'text-[#F5CD2F]'
+                            : activeMapId === 'miyagi_dojo'
                             ? 'text-emerald-300'
                             : activeMapId === 'frozen_tundra'
                             ? 'text-sky-300'
@@ -37069,7 +38684,7 @@ export default function App() {
                     {activeMatchBoostersRef.current.length > 0 && (
                       <>
                         <span className="text-slate-600">·</span>
-                        <span className="text-fuchsia-300 font-black tabular-nums">
+                        <span className={`${isLegoUiActive ? 'text-[#F5CD2F]' : 'text-fuchsia-300'} font-black tabular-nums`}>
                           {estimateBoosterWinPayout(activeMatchBoostersRef.current).totalMultiplier}X BOOST
                         </span>
                       </>
@@ -37084,7 +38699,9 @@ export default function App() {
                     DOJO ·{' '}
                     <strong
                       className={
-                        activeMapId === 'miyagi_dojo'
+                        activeMapId === 'lego_world'
+                          ? 'text-[#F5CD2F]'
+                          : activeMapId === 'miyagi_dojo'
                           ? 'text-emerald-300'
                           : activeMapId === 'frozen_tundra'
                           ? 'text-sky-300'
@@ -37104,7 +38721,7 @@ export default function App() {
                   href={typeof window !== 'undefined' ? window.location.href : '#'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`px-2 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900/90 border border-sky-500/60 text-sky-300 font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`}
+                  className={`px-2 py-1 ${isLegoUiActive ? 'rounded-md lego-brick-blue text-white' : 'rounded-lg bg-sky-950/90 hover:bg-sky-900/90 border border-sky-500/60 text-sky-300'} font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur}`}
                   title="Open direct tab for native Chrome fullscreen"
                 >
                   <span>↗{playableWidth < 430 ? '' : ' TAB'}</span>
@@ -37114,7 +38731,7 @@ export default function App() {
                 type="button"
                 id="btn-cycle-graphics"
                 onClick={cycleGraphicsQuality}
-                className={`px-2 py-1 ${SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
+                className={`px-2 py-1 ${isLegoUiActive ? 'rounded-md' : SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
                   graphicsQuality === 'potato'
                     ? 'bg-lime-950/90 border-lime-400/70 text-lime-300'
                     : graphicsQuality === 'low'
@@ -37123,6 +38740,8 @@ export default function App() {
                     ? 'bg-sky-950/90 border-sky-400/70 text-sky-300'
                     : graphicsQuality === 'ultra'
                     ? 'bg-purple-950/90 border-purple-400/70 text-purple-300'
+                    : isLegoUiActive
+                    ? 'lego-brick-dark text-[#F5CD2F]'
                     : SUMMER_WIND_EVENT_ACTIVE
                     ? 'bg-[#072b47]/92 hover:bg-[#0a3a5e] border-cyan-300/40 text-amber-300'
                     : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-amber-300'
@@ -37143,9 +38762,11 @@ export default function App() {
 
               <button
                 type="button"
-                className={`px-2 py-1 ${SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
+                className={`px-2 py-1 ${isLegoUiActive ? 'rounded-md' : SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
                   isFullscreen
                     ? 'bg-emerald-950/90 border-emerald-500/60 text-emerald-300'
+                    : isLegoUiActive
+                    ? 'lego-brick-dark text-white'
                     : SUMMER_WIND_EVENT_ACTIVE
                     ? 'bg-[#072b47]/92 hover:bg-[#0a3a5e] border-cyan-300/40 text-cyan-50'
                     : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-slate-200'
@@ -37159,9 +38780,11 @@ export default function App() {
               <button
                 type="button"
                 id="btn-toggle-sfx-match"
-                className={`px-2 py-1 ${SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
+                className={`px-2 py-1 ${isLegoUiActive ? 'rounded-md' : SUMMER_WIND_EVENT_ACTIVE ? 'rounded-xl' : 'rounded-lg'} border font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${topBarBlur} ${
                   sfxMuted
                     ? 'bg-rose-950/90 border-rose-500/60 text-rose-300'
+                    : isLegoUiActive
+                    ? 'lego-brick-dark text-[#F5CD2F]'
                     : SUMMER_WIND_EVENT_ACTIVE
                     ? 'bg-[#072b47]/92 hover:bg-[#0a3a5e] border-cyan-300/40 text-amber-300'
                     : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-amber-300'
@@ -37277,7 +38900,7 @@ export default function App() {
               return (
             <button
               type="button"
-              className={`ctrl-btn ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : activeChar.ultimates.ult3 ? '!text-[10px] leading-tight px-1' : 'text-xs'} font-black transition-all duration-150 ${ult1Pres.className}`}
+              className={`ctrl-btn ${isLegoUiActive ? 'lego-ctrl-btn' : ''} ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : activeChar.ultimates.ult3 ? '!text-[10px] leading-tight px-1' : 'text-xs'} font-black transition-all duration-150 ${ult1Pres.className}`}
               style={ult1Pres.style}
               id="btn-ult-1"
               aria-label={activeChar.ultimates.ult1.name}
@@ -37313,6 +38936,8 @@ export default function App() {
                 ? 'AVALANCHE'
                 : activeChar.id === 'galaxyman'
                 ? 'SUPERNOVA'
+                : activeChar.id === 'legomanspeed'
+                ? 'VOLT BEAM'
                 : activeChar.id === 'legoman'
                 ? 'BRICK 5-HIT'
                 : activeChar.id === 'legoman2'
@@ -37375,7 +39000,7 @@ export default function App() {
               return (
             <button
               type="button"
-              className={`ctrl-btn ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : activeChar.ultimates.ult3 ? '!text-[10px] leading-tight px-1' : 'text-xs'} font-black transition-all duration-150 ${ult2Pres.className}`}
+              className={`ctrl-btn ${isLegoUiActive ? 'lego-ctrl-btn' : ''} ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : activeChar.ultimates.ult3 ? '!text-[10px] leading-tight px-1' : 'text-xs'} font-black transition-all duration-150 ${ult2Pres.className}`}
               style={ult2Pres.style}
               id="btn-ult-2"
               aria-label={activeChar.ultimates.ult2.name}
@@ -37411,6 +39036,8 @@ export default function App() {
                 ? 'CRUST CRSH'
                 : activeChar.id === 'galaxyman'
                 ? 'BLACK HOLE'
+                : activeChar.id === 'legomanspeed'
+                ? 'MIRAGE BLZ'
                 : activeChar.id === 'legoman'
                 ? 'HEAVY BEAT'
                 : activeChar.id === 'legoman2'
@@ -37476,7 +39103,7 @@ export default function App() {
               return (
               <button
                 type="button"
-                className={`ctrl-btn ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : '!text-[10px] leading-tight px-1'} font-black transition-all duration-150 ${ult3Pres.className}`}
+                className={`ctrl-btn ${isLegoUiActive ? 'lego-ctrl-btn' : ''} ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px] leading-tight px-1' : activeChar.ultimates.ult4 ? '!w-[56px] !h-[42px] !text-[9px] leading-tight px-1' : '!text-[10px] leading-tight px-1'} font-black transition-all duration-150 ${ult3Pres.className}`}
                 style={ult3Pres.style}
                 id="btn-ult-3"
                 aria-label={activeChar.ultimates.ult3.name}
@@ -37516,6 +39143,8 @@ export default function App() {
                   ? (outerEarthCooldownSecs > 0 ? `ZOOM ${outerEarthCooldownSecs}s` : 'OUTER EARTH')
                   : activeChar.id === 'galaxyman'
                   ? 'METEORS'
+                  : activeChar.id === 'legomanspeed'
+                  ? 'BRICK VRTX'
                   : activeChar.id === 'legoman'
                   ? 'LEGO HAMMER'
                   : activeChar.id === 'legoman2'
@@ -37576,7 +39205,7 @@ export default function App() {
               return (
               <button
                 type="button"
-                className={`ctrl-btn ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px]' : '!w-[62px] !h-[42px] !text-[8.5px]'} leading-tight px-1 font-black transition-all duration-150 ${ult4Pres.className}`}
+                className={`ctrl-btn ${isLegoUiActive ? 'lego-ctrl-btn' : ''} ${activeChar.ultimates.ult6 ? '!w-[56px] !h-[38px] !text-[8px]' : '!w-[62px] !h-[42px] !text-[8.5px]'} leading-tight px-1 font-black transition-all duration-150 ${ult4Pres.className}`}
                 style={ult4Pres.style}
                 id="btn-ult-4"
                 aria-label={activeChar.ultimates.ult4.name}
@@ -37596,7 +39225,7 @@ export default function App() {
               >
                 {activeCustomBuild
                   ? (activeChar.ultimates.ult4?.name || 'ULT 4').slice(0, 10).toUpperCase()
-                  : activeChar.id === 'narutokurama' ? 'COLOS [N]' : activeChar.id === 'narutorage1' ? 'RAMPAGE' : activeChar.id === 'naruto' ? 'KURAMA' : activeChar.id === 'beachdude' ? 'METEOR [N]' : activeChar.id === 'warrior' ? 'SKY SLAM' : activeChar.id === 'aimbot' ? '32-ORBIT' : activeChar.id === 'galaxyman' ? 'ASTRAL' : activeChar.id === 'legoman' ? 'WEAPON SYS' : activeChar.id === 'legoman2' ? 'SPDR-VERSE' : activeChar.id === 'legoman3' ? 'MEGA TRAIN' : activeChar.id === 'gangster' ? 'VAN SWARM' : activeChar.id === 'monkeyking2' ? 'NIRVANA' : activeChar.id === 'monkeyking' ? '72 CLONES' : activeChar.id === 'gungirl' ? 'GUNSHIP' : activeChar.id === 'tentacle2' ? 'ORBIT DRP' : activeChar.id === 'tentacle' ? 'ABYSS CAGE' : activeChar.id === 'mecca' ? 'OMEGA VRTX' : activeChar.id === 'crag' ? 'METEOR' : 'SYMBIOTE'}
+                  : activeChar.id === 'narutokurama' ? 'COLOS [N]' : activeChar.id === 'narutorage1' ? 'RAMPAGE' : activeChar.id === 'naruto' ? 'KURAMA' : activeChar.id === 'beachdude' ? 'METEOR [N]' : activeChar.id === 'warrior' ? 'SKY SLAM' : activeChar.id === 'aimbot' ? '32-ORBIT' : activeChar.id === 'galaxyman' ? 'ASTRAL' : activeChar.id === 'legomanspeed' ? 'INF BUILD' : activeChar.id === 'legoman' ? 'WEAPON SYS' : activeChar.id === 'legoman2' ? 'SPDR-VERSE' : activeChar.id === 'legoman3' ? 'MEGA TRAIN' : activeChar.id === 'gangster' ? 'VAN SWARM' : activeChar.id === 'monkeyking2' ? 'NIRVANA' : activeChar.id === 'monkeyking' ? '72 CLONES' : activeChar.id === 'gungirl' ? 'GUNSHIP' : activeChar.id === 'tentacle2' ? 'ORBIT DRP' : activeChar.id === 'tentacle' ? 'ABYSS CAGE' : activeChar.id === 'mecca' ? 'OMEGA VRTX' : activeChar.id === 'crag' ? 'METEOR' : 'SYMBIOTE'}
               </button>
               );
             })()}
@@ -37787,7 +39416,7 @@ export default function App() {
             )}
             <button
               type="button"
-              className="ctrl-btn dash-btn"
+              className={`ctrl-btn dash-btn ${isLegoUiActive ? 'lego-ctrl-btn lego-dash-btn' : ''}`}
               id="btn-dash"
               aria-label="Dash"
               onPointerDown={(e) => {
@@ -37805,7 +39434,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="ctrl-btn action-btn"
+              className={`ctrl-btn action-btn ${isLegoUiActive ? 'lego-ctrl-btn lego-action-btn' : ''}`}
               id="btn-punch"
               aria-label="Hit Attack"
               onPointerDown={(e) => {
@@ -37823,7 +39452,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="ctrl-btn action-btn"
+              className={`ctrl-btn action-btn ${isLegoUiActive ? 'lego-ctrl-btn lego-action-btn' : ''}`}
               id="btn-uppercut"
               aria-label="Uppercut"
               onPointerDown={(e) => {
@@ -37889,6 +39518,18 @@ export default function App() {
               setShowPostMatch(false);
               setScreen('character_builder');
             }}
+            piggyCoinsAdded={postMatchResult.piggyCoinsAdded}
+            piggyShardsAdded={postMatchResult.piggyShardsAdded}
+            scratchTicketsEarned={postMatchResult.scratchTicketsEarned}
+            newlyReadyBounties={postMatchResult.newlyReadyBounties}
+            orbsCollectedInMatch={postMatchResult.orbsCollectedInMatch}
+            onOpenArcade={() => {
+              setShowPostMatch(false);
+              setScreen('home');
+              setArcadeInitialTab('piggy');
+              setShowArcadeModal(true);
+            }}
+            isLegoThemeActive={legoSnapshot.isLegoThemeActive}
             styleInfo={postMatchResult.styleInfo}
             styleBonusCoins={postMatchResult.styleBonusCoins}
             microBonuses={postMatchResult.microBonuses}
@@ -38007,6 +39648,34 @@ export default function App() {
         onClose={() => setShowBoosterShop(false)}
         onBuyBooster={handleBuyBooster}
         onToggleBooster={handleToggleBooster}
+      />
+
+      {/* Hyper Grind Arcade Hub Modal */}
+      <ArcadeGrindModal
+        isOpen={showArcadeModal}
+        initialTab={arcadeInitialTab}
+        hubState={addictingHub}
+        isLegoThemeActive={legoSnapshot.isLegoThemeActive}
+        rightDeadZonePx={rightDeadZonePx}
+        onClose={() => setShowArcadeModal(false)}
+        onStartScratchCard={handleStartScratchCard}
+        onScratchTile={handleScratchTile}
+        onSmashPiggy={handleSmashPiggy}
+        onClaimHourlyDrop={handleClaimHourlyDrop}
+        onClaimBounty={handleClaimBounty}
+      />
+
+      {/* Season 2 Chapter 1: LEGO Universe Teaser & Countdown Modal */}
+      <LegoUniverseModal
+        isOpen={showLegoModal}
+        legoEvent={legoEvent}
+        snapshot={legoSnapshot}
+        rightDeadZonePx={rightDeadZonePx}
+        onClose={() => setShowLegoModal(false)}
+        onStackBrick={handleStackLegoBrick}
+        onClaimPrelaunchGift={handleClaimLegoPrelaunch}
+        onToggleLegoPreview={handleToggleLegoPreview}
+        onDeployLegoNow={handleDeployLegoNow}
       />
 
       {/* Global Settings Modal */}

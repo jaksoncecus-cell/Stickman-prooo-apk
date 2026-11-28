@@ -1,4 +1,4 @@
-export type CharacterId = 'white' | 'white2' | 'beachdude' | 'warrior' | 'warrior2' | 'aimbot' | 'gungirl' | 'tentacle' | 'tentacle2' | 'boxer' | 'lightning' | 'lightning2' | 'dragon' | 'dragon2' | 'bubblegum' | 'bubblegum2' | 'titan' | 'crag' | 'master' | 'light' | 'superman' | 'mech' | 'mecca' | 'cloner' | 'qattara' | 'spiderman' | 'monkeyking' | 'monkeyking2' | 'legoman' | 'legoman2' | 'legoman3' | 'gangster' | 'galaxyman' | 'elemental' | 'nova' | 'waterboy' | 'naruto' | 'narutorage1' | 'narutokurama';
+export type CharacterId = 'white' | 'white2' | 'beachdude' | 'warrior' | 'warrior2' | 'aimbot' | 'gungirl' | 'tentacle' | 'tentacle2' | 'boxer' | 'lightning' | 'lightning2' | 'dragon' | 'dragon2' | 'bubblegum' | 'bubblegum2' | 'titan' | 'crag' | 'master' | 'light' | 'superman' | 'mech' | 'mecca' | 'cloner' | 'qattara' | 'spiderman' | 'monkeyking' | 'monkeyking2' | 'legoman' | 'legoman2' | 'legoman3' | 'legomanspeed' | 'gangster' | 'galaxyman' | 'elemental' | 'nova' | 'waterboy' | 'naruto' | 'narutorage1' | 'narutokurama';
 
 export interface MoveInfo {
   name: string;
@@ -2195,9 +2195,67 @@ export const PLAYABLE_CHARACTERS: Record<CharacterId, CharacterConfig> = {
       range: 9.6,
     },
   },
+  legomanspeed: {
+    id: 'legomanspeed',
+    name: 'Lego Man Speed',
+    title: 'LEGO Universe S2 · Scarlet Speedforce Builder',
+    tagline: 'Lego Man fused with Scarlet Speedforce Flash! Blazing 5-hit Speed-Brick combos, Far M1 Volt Brick Blitz, and 4 high-voltage ABS Plastic Ultimates!',
+    color: '#D01012',
+    accentColor: '#F5CD2F',
+    speed: 10.8,
+    dashSpeed: 44,
+    comboCount: 5,
+    difficulty: 'Easy',
+    category: 'elemental',
+    price: 95000,
+    isFree: false,
+    ultimates: {
+      ult1: {
+        name: 'Volt Brick Cannon',
+        command: 'ULT 1 (Key C)',
+        description: 'Spins both C-claw fists in a Speedforce whirlwind and fires a multi-braided scarlet-gold Volt Brick Beam bursting with ABS bricks!',
+        damage: 145,
+        badge: 'Speedforce Brick Beam',
+      },
+      ult2: {
+        name: 'Speed-Stud Mirage Blitz',
+        command: 'ULT 2 (Key V)',
+        description: 'Splits into 4 Mach-10 LEGO ghost mirages slashing from every angle before meteor-slamming into a studded Thunder Crater!',
+        damage: 162,
+        badge: '4-Mirage Thunder Slam',
+      },
+      ult3: {
+        name: 'Speedforce Brick Tornado',
+        command: 'ULT 3 (Key B)',
+        description: 'Orbits the opponent at hypersonic speed inside an ABS Brick Tornado Vortex before slamming them skyward with a Mach Bolt!',
+        damage: 185,
+        badge: 'Brick Vortex Trap',
+      },
+      ult4: {
+        name: 'Infinite Master-Build Punch',
+        command: 'ULT 4 (Key N)',
+        description: 'Charges orbital Speedforce LEGO rings across the arena and rockets forward into a screen-shaking Infinite Master-Build Punch!',
+        damage: 215,
+        badge: '4th Ultimate · Infinite Punch',
+      },
+    },
+    moves: [
+      { name: '5-Hit Speed-Brick Flurry', command: 'Hit (Close 1-5)', description: 'Volt Claw Jab (12) -> Speed-Stud Cross (14) -> Flash Brick Flurry (18) -> Thunder Boot Kick (24) -> Mach-10 Brick Boom Palm (32)!', damage: 100 },
+      { name: 'Far M1: Speed-Brick Blitz', command: 'Hit (Far > 130px, 1.0s CD)', description: 'Hurls a lightning-charged 2x1 ABS Brick Bolt at supersonic speed across the stage!', damage: 26 },
+      { name: 'Rising Speed-Bolt Uppercut', command: 'Up', description: 'Crackling Flash-LEGO uppercut launching enemies skyward in golden lightning & studs', damage: 28 },
+      { name: 'Speedforce Brick Phase Dash', command: 'Dash / Shift', description: 'Ultra-fast scarlet-yellow LEGO ghost afterimage dash & hitstun breakout', damage: 0 },
+    ],
+    stats: {
+      speed: 10.0,
+      power: 9.4,
+      combos: 10.0,
+      range: 9.5,
+    },
+  },
 };
 
 export const CHARACTER_LIST: CharacterConfig[] = [
+  PLAYABLE_CHARACTERS.legomanspeed,
   PLAYABLE_CHARACTERS.beachdude,
   PLAYABLE_CHARACTERS.white,
   PLAYABLE_CHARACTERS.white2,
@@ -2388,6 +2446,7 @@ export const FULL_BODY_CHARACTER_IDS: ReadonlySet<string> = new Set([
   'legoman',
   'legoman2',
   'legoman3',
+  'legomanspeed',
   'gangster',
   'galaxyman',
   'elemental',

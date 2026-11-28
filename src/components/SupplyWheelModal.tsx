@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Coins, Flame, Sparkles, Sun, Trophy, Waves, X, Zap } from 'lucide-react';
+import { Blocks, Coins, Flame, Sparkles, Sun, Trophy, Waves, X, Zap } from 'lucide-react';
 import {
   RetentionState,
   SPIN_FEVER_MAX,
@@ -14,6 +14,7 @@ import {
 } from '../game/retention';
 import { soundFx } from '../game/soundEffects';
 import { isSummerWindActive } from '../game/summerWindEvent';
+import { isLegoUniverseLive } from '../game/legoUniverseEvent';
 import { DopamineBurst } from './DopamineBurst';
 
 interface SupplyWheelModalProps {
@@ -355,6 +356,8 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -363,7 +366,7 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#021424]/82 backdrop-blur-sm select-none box-border"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#060d1a]/86 backdrop-blur-sm select-none box-border"
           style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx + 12}px` } : undefined}
         >
           <motion.div
@@ -374,19 +377,31 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className={`relative w-full max-w-md sw-ocean-glass rounded-2xl border-2 ${
-              isFeverReady ? 'border-amber-300 shadow-[0_24px_60px_-10px_rgba(251,191,36,0.45)]' : 'border-cyan-300/45'
-            } p-4 sm:p-6 shadow-2xl text-white max-h-[90dvh] overflow-y-auto overflow-x-hidden`}
+            className={`relative w-full max-w-md p-4 sm:p-6 shadow-2xl text-white max-h-[90dvh] overflow-y-auto overflow-x-hidden ${
+              isLegoLive
+                ? 'lego-brick-card rounded-xl'
+                : `sw-ocean-glass rounded-2xl border-2 ${
+                    isFeverReady ? 'border-amber-300 shadow-[0_24px_60px_-10px_rgba(251,191,36,0.45)]' : 'border-cyan-300/45'
+                  }`
+            }`}
           >
+            {isLegoLive && (
+              <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 mb-3" />
+            )}
+
             <DopamineBurst
               triggerKey={wheelBurstKey}
               label={
-                lastResult?.wedge.isJackpot || lastResult?.wasFeverSpin
+                isLegoLive
+                  ? lastResult?.wedge.isJackpot || lastResult?.wasFeverSpin
+                    ? 'BRICK JACKPOT!'
+                    : 'STUD DROP!'
+                  : lastResult?.wedge.isJackpot || lastResult?.wasFeverSpin
                   ? 'TIDAL JACKPOT!'
                   : 'SPLASH DROP!'
               }
               sublabel={lastResult?.wedge.label}
-              accent={lastResult?.wedge.isJackpot || lastResult?.wasFeverSpin ? 'gold' : 'aqua'}
+              accent={lastResult?.wedge.isJackpot || lastResult?.wasFeverSpin || isLegoLive ? 'gold' : 'aqua'}
               particleCount={30}
               radius={150}
             />
@@ -396,54 +411,66 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
               disabled={isSpinning}
               onClick={onClose}
               aria-label="Close Supply Spin Wheel"
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 disabled:opacity-40 text-cyan-100 flex items-center justify-center transition-colors cursor-pointer z-10"
+              className={`absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer z-10 disabled:opacity-40 ${
+                isLegoLive
+                  ? 'lego-brick-dark text-white hover:bg-[#F5CD2F] hover:text-slate-950'
+                  : 'bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100'
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="text-center pr-6">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-num font-bold text-amber-300 uppercase tracking-widest">
-                <Waves className="w-3.5 h-3.5 text-cyan-300" />
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-num font-bold text-[#F5CD2F] uppercase tracking-widest">
+                {isLegoLive ? <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" /> : <Waves className="w-3.5 h-3.5 text-cyan-300" />}
                 <span>DAILY FREE SPIN + 1 SPIN EVERY 3 WINS</span>
               </div>
               <h2
                 id="supply-wheel-title"
-                className="font-display font-black italic text-2xl sm:text-3xl uppercase tracking-wide text-white leading-none mt-1 drop-shadow-[0_2px_10px_rgba(6,182,212,0.4)]"
+                className="font-display font-black italic text-2xl sm:text-3xl uppercase tracking-wide text-white leading-none mt-1"
               >
-                COASTAL SUPPLY WHEEL
+                {isLegoLive ? 'LEGO UNIVERSE WHEEL' : 'COASTAL SUPPLY WHEEL'}
               </h2>
-              <p className="text-[11px] font-num text-cyan-100/80 mt-1">
+              <p className="text-[11px] font-num text-slate-200 mt-1">
                 TOKENS AVAILABLE:{' '}
-                <strong className="text-amber-300">{retention.spinTokens}</strong> · WIN PROGRESS:{' '}
-                <strong className="text-cyan-300">{retention.winsTowardNextSpin}/3 WINS</strong>
+                <strong className="text-[#F5CD2F]">{retention.spinTokens}</strong> · WIN PROGRESS:{' '}
+                <strong className="text-sky-300">{retention.winsTowardNextSpin}/3 WINS</strong>
               </p>
             </div>
 
             {/* Spin Fever Pity Meter */}
             <div
-              className={`mt-3 px-3 py-2 rounded-xl border ${
+              className={`mt-3 px-3 py-2 ${isLegoLive ? 'rounded-lg border-2' : 'rounded-xl border'} ${
                 isFeverReady
-                  ? 'bg-amber-400/20 border-amber-300 text-amber-100'
+                  ? 'bg-amber-400/20 border-[#F5CD2F] text-amber-100'
+                  : isLegoLive
+                  ? 'lego-brick-dark text-slate-100'
                   : 'bg-[#041f33]/80 border-cyan-300/25 text-cyan-100'
               }`}
             >
               <div className="flex items-center justify-between text-[10px] font-num font-bold uppercase mb-1">
                 <span className="flex items-center gap-1">
-                  <Flame className={`w-3.5 h-3.5 ${isFeverReady ? 'text-amber-300' : 'text-orange-400'}`} />
-                  {isFeverReady ? 'HIGH TIDE FEVER — TOP DROPS ONLY!' : `WAVE FEVER METER (${spinFever}/${SPIN_FEVER_MAX})`}
+                  <Flame className={`w-3.5 h-3.5 ${isFeverReady ? 'text-[#F5CD2F]' : 'text-orange-400'}`} />
+                  {isFeverReady
+                    ? isLegoLive
+                      ? 'TURBO BRICK FEVER — TOP DROPS ONLY!'
+                      : 'HIGH TIDE FEVER — TOP DROPS ONLY!'
+                    : isLegoLive
+                    ? `BRICK FEVER METER (${spinFever}/${SPIN_FEVER_MAX})`
+                    : `WAVE FEVER METER (${spinFever}/${SPIN_FEVER_MAX})`}
                 </span>
-                <span className="text-amber-300">{Math.round((spinFever / SPIN_FEVER_MAX) * 100)}%</span>
+                <span className="text-[#F5CD2F]">{Math.round((spinFever / SPIN_FEVER_MAX) * 100)}%</span>
               </div>
               <div className="grid grid-cols-5 gap-1">
                 {Array.from({ length: SPIN_FEVER_MAX }).map((_, idx) => (
                   <div
                     key={idx}
-                    className={`h-1.5 rounded-full transition-colors ${
+                    className={`h-1.5 rounded-sm transition-colors ${
                       idx < spinFever
                         ? isFeverReady
-                          ? 'bg-gradient-to-r from-amber-300 to-cyan-300'
-                          : 'bg-cyan-300'
-                        : 'bg-[#021424] border border-cyan-300/20'
+                          ? 'bg-gradient-to-r from-[#D01012] to-[#F5CD2F]'
+                          : 'bg-[#F5CD2F]'
+                        : 'bg-[#09111F] border border-[#1e3a6d]'
                     }`}
                   />
                 ))}
@@ -552,14 +579,10 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
                 data-testid="btn-spin-wheel"
                 disabled={isSpinning || retention.spinTokens <= 0}
                 onClick={handleSpinClick}
-                className="relative overflow-hidden w-full py-3 rounded-xl sw-wave-cta disabled:opacity-45 disabled:cursor-not-allowed font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
+                className={`relative overflow-hidden w-full py-3 disabled:opacity-45 disabled:cursor-not-allowed font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 ${
+                  isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                }`}
               >
-                {retention.spinTokens > 0 && !isSpinning && (
-                  <span
-                    className="sw-gleam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                    aria-hidden="true"
-                  />
-                )}
                 {isFeverReady ? <Sun className="w-4 h-4 relative" /> : <Zap className="w-4 h-4 fill-slate-950 relative" />}
                 <span className="relative">
                   {isSpinning
@@ -567,6 +590,8 @@ export const SupplyWheelModal: React.FC<SupplyWheelModalProps> = ({
                     : retention.spinTokens > 0
                     ? isFeverReady
                       ? `LAUNCH FEVER SPIN (${retention.spinTokens})`
+                      : isLegoLive
+                      ? `SPIN LEGO WHEEL (${retention.spinTokens})`
                       : `SPIN COASTAL WHEEL (${retention.spinTokens})`
                     : 'WIN 3 MATCHES FOR NEXT SPIN'}
                 </span>

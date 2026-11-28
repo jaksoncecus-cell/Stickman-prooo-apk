@@ -5,6 +5,7 @@
 
 import React from 'react';
 import summerBeachArenaArt from '../assets/images/summer_wind_beach_arena_1795811318003.jpg';
+import { isLegoUniverseLive } from '../game/legoUniverseEvent';
 
 interface SummerWindBackdropProps {
   variant?: 'lobby' | 'roster' | 'modal';
@@ -15,6 +16,31 @@ export const SummerWindBackdrop: React.FC<SummerWindBackdropProps> = ({
   variant = 'lobby',
   intensity = 'normal',
 }) => {
+  if (isLegoUniverseLive()) {
+    const dimOpacity = intensity === 'subtle' ? 'opacity-65' : variant === 'roster' ? 'opacity-85' : 'opacity-100';
+    return (
+      <div className={`pointer-events-none fixed inset-0 overflow-hidden contain-strict lego-baseplate ${dimOpacity}`} aria-hidden="true">
+        {/* Crisp primary color LEGO brick corner blocks */}
+        <div
+          className="absolute -top-6 -right-12 w-72 h-24 rounded-md border-2 border-[#09111F] opacity-30 rotate-[-6deg] bg-[#D01012] lego-stud-strip"
+        />
+        <div
+          className="absolute top-12 -left-10 w-64 h-20 rounded-md border-2 border-[#09111F] opacity-25 rotate-[4deg] bg-[#0055BF] lego-stud-strip"
+        />
+        <div
+          className="absolute -bottom-6 left-[12%] w-80 h-20 rounded-md border-2 border-[#09111F] opacity-35 bg-[#16A34A] lego-stud-strip"
+        />
+        <div
+          className="absolute -bottom-5 right-[8%] w-72 h-16 rounded-md border-2 border-[#09111F] opacity-35 bg-[#F5CD2F] lego-stud-strip"
+        />
+        {/* Bottom baseplate floor trim */}
+        <div className="absolute inset-x-0 bottom-0 h-3 bg-[#16A34A] border-t-2 border-[#09111F] opacity-90 lego-stud-strip" />
+        {/* Top subtle studded dark trim */}
+        <div className="absolute inset-x-0 top-0 h-2 bg-[#0055BF] border-b-2 border-[#09111F] opacity-85" />
+      </div>
+    );
+  }
+
   const artOpacity =
     intensity === 'subtle' ? 'opacity-20' : variant === 'roster' ? 'opacity-28' : 'opacity-36';
 

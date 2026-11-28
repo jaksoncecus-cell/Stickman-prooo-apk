@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { Crown, Flame, Magnet, Plus, ShoppingBag, Sparkles, Zap } from 'lucide-react';
+import { Blocks, Crown, Flame, Magnet, Plus, ShoppingBag, Sparkles, Zap } from 'lucide-react';
 import {
   BOOSTER_CATALOG,
   BoosterId,
@@ -15,6 +15,7 @@ import {
 } from '../game/boosters';
 import { soundFx } from '../game/soundEffects';
 import { isSummerWindActive } from '../game/summerWindEvent';
+import { isLegoUniverseLive } from '../game/legoUniverseEvent';
 
 interface BoosterLoadoutBarProps {
   inventory: BoosterInventory;
@@ -173,13 +174,17 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <div
       data-testid="booster-loadout-bar"
-      className="relative overflow-hidden sw-ocean-glass rounded-2xl p-2.5 shadow-xl"
+      className={`relative overflow-hidden ${
+        isLegoLive ? 'lego-brick-card rounded-xl p-2.5' : 'sw-ocean-glass rounded-2xl p-2.5 shadow-xl'
+      }`}
     >
       {/* Subtle sunlit wave gleam when at least 1 booster is armed */}
-      {equippedIds.length > 0 && (
+      {!isLegoLive && equippedIds.length > 0 && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
           <div className="w-1/3 h-full bg-gradient-to-r from-transparent via-cyan-200/18 to-transparent sw-gleam" />
         </div>
@@ -188,11 +193,15 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
       {/* Top Row: Title + Live Multiplier & Payout Estimate + Shop Trigger */}
       <div className="relative flex flex-wrap items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-2 min-w-0">
-          <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+          {isLegoLive ? (
+            <Blocks className="w-4 h-4 text-[#F5CD2F] shrink-0" />
+          ) : (
+            <Zap className="w-4 h-4 text-amber-300 shrink-0" />
+          )}
           <span className="font-display font-black italic text-sm sm:text-base uppercase tracking-wide text-white leading-none">
-            SUMMER BOOSTERS
+            {isLegoLive ? 'LEGO POWER BRICKS' : 'SUMMER BOOSTERS'}
           </span>
-          <span className="text-[10px] font-num font-bold text-cyan-200/80 tabular-nums">
+          <span className="text-[10px] font-num font-bold text-amber-200 tabular-nums">
             {equippedIds.length}/{MAX_EQUIPPED_BOOSTERS} ARMED
           </span>
         </div>
@@ -207,14 +216,14 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
           >
             {equippedIds.length > 0 ? (
               <>
-                <span className="text-amber-300">{estimate.totalMultiplier}X SURGE</span>
-                <span className="text-cyan-300/45">·</span>
+                <span className="text-[#F5CD2F]">{estimate.totalMultiplier}X SURGE</span>
+                <span className="text-slate-400">·</span>
                 <span className="text-emerald-300">
                   ~{estimate.estimatedTotalCoins.toLocaleString()} C / WIN
                 </span>
               </>
             ) : (
-              <span className="text-cyan-100/75">ARM UP TO 3 FOR ~100K+ C / WIN</span>
+              <span className="text-slate-200">ARM UP TO 3 FOR ~100K+ C / WIN</span>
             )}
           </motion.div>
 
@@ -225,7 +234,11 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
               soundFx.playUiClick();
               onOpenShop();
             }}
-            className="px-2.5 py-1 rounded-lg bg-amber-300/20 hover:bg-amber-300 hover:text-slate-950 border border-amber-300/65 text-amber-200 font-num font-black text-[10px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0"
+            className={`px-2.5 py-1 font-num font-black text-[10px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
+              isLegoLive
+                ? 'rounded-md lego-cta-brick'
+                : 'rounded-lg bg-amber-300/20 hover:bg-amber-300 hover:text-slate-950 border border-amber-300/65 text-amber-200'
+            }`}
           >
             <ShoppingBag className="w-3 h-3" />
             <span>SHOP ({totalOwned})</span>
@@ -255,12 +268,18 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
                   onToggleBooster(booster.id);
                 }
               }}
-              className={`relative overflow-hidden px-2.5 py-1.5 rounded-xl border text-left transition-colors cursor-pointer flex flex-col justify-between gap-0.5 min-w-0 ${
-                isEquipped
-                  ? 'bg-[#083857]/95'
+              className={`relative overflow-hidden px-2.5 py-1.5 border-2 text-left transition-colors cursor-pointer flex flex-col justify-between gap-0.5 min-w-0 ${
+                isLegoLive
+                  ? isEquipped
+                    ? 'rounded-md bg-[#132a4f]'
+                    : count > 0
+                    ? 'rounded-md bg-[#0B1628] hover:bg-[#132544] border-[#1e3a6d] hover:border-[#F5CD2F]'
+                    : 'rounded-md bg-[#07101f] border-[#132544] opacity-75 hover:opacity-100'
+                  : isEquipped
+                  ? 'rounded-xl bg-[#083857]/95'
                   : count > 0
-                  ? 'bg-[#042136]/85 hover:bg-[#062d49] border-cyan-300/25 hover:border-cyan-300/60'
-                  : 'bg-[#031929]/70 border-cyan-300/15 opacity-75 hover:opacity-100'
+                  ? 'rounded-xl bg-[#042136]/85 hover:bg-[#062d49] border-cyan-300/25 hover:border-cyan-300/60'
+                  : 'rounded-xl bg-[#031929]/70 border-cyan-300/15 opacity-75 hover:opacity-100'
               }`}
               style={
                 isEquipped
@@ -281,17 +300,17 @@ export const BoosterLoadoutBar: React.FC<BoosterLoadoutBarProps> = ({
                 <span
                   className={`text-[9px] font-num font-black px-1.5 py-0.5 rounded tabular-nums whitespace-nowrap shrink-0 ${
                     isEquipped
-                      ? 'bg-white text-slate-950'
+                      ? 'bg-[#F5CD2F] text-slate-950'
                       : count > 0
-                      ? 'text-cyan-100 bg-cyan-950/90 border border-cyan-300/25'
-                      : 'text-amber-300 bg-amber-400/15'
+                      ? 'text-white bg-[#0055BF] border border-[#09111F]'
+                      : 'text-[#F5CD2F] bg-[#0B1628]'
                   }`}
                 >
                   {isEquipped ? 'ON' : count > 0 ? `x${count}` : '+BUY'}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between text-[9px] font-num text-cyan-200/75">
+              <div className="flex items-center justify-between text-[9px] font-num text-slate-200">
                 <span className="truncate">{booster.badge}</span>
               </div>
             </motion.button>

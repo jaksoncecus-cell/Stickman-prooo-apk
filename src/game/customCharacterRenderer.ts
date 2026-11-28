@@ -164,6 +164,7 @@ function getPartPalette(id: CharacterId, fallbackPrimary: string, fallbackAccent
     legoman: ['#facc15', '#dc2626'],
     legoman2: ['#dc2626', '#2563eb'],
     legoman3: ['#fde047', '#22c55e'],
+    legomanspeed: ['#D01012', '#F5CD2F'],
     gangster: ['#1e293b', '#f59e0b'],
     galaxyman: ['#38bdf8', '#a855f7'],
     elemental: ['#d97706', '#10b981'],
@@ -262,7 +263,7 @@ function drawCustomLegsPart(
       ctx.quadraticCurveTo(-28, -14 + tailWave, -44, -26 - tailWave * 0.6);
       ctx.stroke();
     }
-  } else if (partId === 'lightning' || partId === 'lightning2') {
+  } else if (partId === 'lightning' || partId === 'lightning2' || partId === 'legomanspeed') {
     ctx.strokeStyle = c2;
     ctx.lineWidth = 2.2;
     [lFoot, rFoot].forEach((f, idx) => {
@@ -295,7 +296,7 @@ function drawCustomLegsPart(
     }
   }
 
-  const isBrick = partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3';
+  const isBrick = partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3' || partId === 'legomanspeed';
   const isHeavy = partId === 'crag' || partId === 'titan' || partId === 'warrior2' || partId === 'elemental';
   [lFoot, rFoot].forEach((foot) => {
     ctx.save();
@@ -429,7 +430,7 @@ function drawCustomTorsoPart(
   ctx.translate(midX, midY);
   ctx.rotate(bodyAngleRad);
 
-  if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3') {
+  if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3' || partId === 'legomanspeed') {
     ctx.fillStyle = c1;
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2;
@@ -620,7 +621,7 @@ function drawCustomArmsPart(
       ctx.roundRect(-6, -10, 18, 20, 5);
       ctx.fill();
       ctx.stroke();
-    } else if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3') {
+    } else if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3' || partId === 'legomanspeed') {
       ctx.strokeStyle = partId === 'legoman2' ? '#dc2626' : '#facc15';
       ctx.lineWidth = 4.5;
       ctx.beginPath();
@@ -686,8 +687,8 @@ function drawCustomHeadPart(
   ctx.save();
   ctx.translate(hX, hY);
 
-  if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3') {
-    ctx.fillStyle = partId === 'legoman2' ? '#dc2626' : '#facc15';
+  if (partId === 'legoman' || partId === 'legoman2' || partId === 'legoman3' || partId === 'legomanspeed') {
+    ctx.fillStyle = partId === 'legoman2' || partId === 'legomanspeed' ? '#D01012' : '#facc15';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2;
     ctx.beginPath();

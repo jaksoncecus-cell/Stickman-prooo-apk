@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Award,
+  Blocks,
   Check,
   Coins,
   Crown,
@@ -38,6 +39,7 @@ import {
 } from '../game/retention';
 import { PLAYABLE_CHARACTERS, CharacterId } from '../game/characters';
 import { isSummerWindActive } from '../game/summerWindEvent';
+import { isLegoUniverseLive, LEGO_EVENT_SEASON_LABEL } from '../game/legoUniverseEvent';
 import { DopamineBurst } from './DopamineBurst';
 
 interface DailyRewardsHubModalProps {
@@ -680,6 +682,8 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -688,7 +692,7 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#021424]/82 backdrop-blur-sm select-none box-border"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#060d1a]/86 backdrop-blur-sm select-none box-border"
           style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx + 12}px` } : undefined}
         >
           <motion.div
@@ -699,8 +703,14 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="relative w-full max-w-2xl sw-ocean-glass rounded-2xl p-4 sm:p-6 shadow-2xl text-white max-h-[88dvh] overflow-y-auto overflow-x-hidden"
+            className={`relative w-full max-w-2xl p-4 sm:p-6 shadow-2xl text-white max-h-[88dvh] overflow-y-auto overflow-x-hidden ${
+              isLegoLive ? 'lego-brick-card rounded-xl' : 'sw-ocean-glass rounded-2xl'
+            }`}
           >
+            {isLegoLive && (
+              <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 mb-3" />
+            )}
+
             <DopamineBurst
               triggerKey={claimBurstKey}
               label="SUPPLY CLAIMED!"
@@ -714,17 +724,21 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Missions and Career Hub"
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100 flex items-center justify-center transition-colors cursor-pointer z-10"
+              className={`absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer z-10 ${
+                isLegoLive
+                  ? 'lego-brick-dark text-white hover:bg-[#F5CD2F] hover:text-slate-950'
+                  : 'bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100'
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 pr-10 pb-3.5 border-b border-cyan-300/20">
+            <div className={`flex items-center justify-between gap-3 pr-10 pb-3.5 border-b ${isLegoLive ? 'border-[#1e3a6d]' : 'border-cyan-300/20'}`}>
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-300 via-coral-400 to-orange-500 flex items-center justify-center text-slate-950 shrink-0 shadow-lg shadow-amber-400/25">
+                <div className={`w-11 h-11 flex items-center justify-center shrink-0 ${isLegoLive ? 'lego-brick-red rounded-lg text-[#F5CD2F]' : 'rounded-xl bg-gradient-to-br from-amber-300 via-coral-400 to-orange-500 text-slate-950 shadow-lg shadow-amber-400/25'}`}>
                   {tab === 'missions' ? (
-                    <Sun className="w-5 h-5" />
+                    isLegoLive ? <Blocks className="w-5 h-5" /> : <Sun className="w-5 h-5" />
                   ) : tab === 'achievements' ? (
                     <Award className="w-5 h-5" />
                   ) : (
@@ -732,27 +746,29 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-num font-bold text-cyan-300 uppercase tracking-widest">
-                    <Waves className="w-3 h-3 text-amber-300" />
-                    <span>SUMMER WIND · CHAPTER 1</span>
+                  <div className="flex items-center gap-1.5 text-[10px] font-num font-bold text-[#F5CD2F] uppercase tracking-widest">
+                    {isLegoLive ? <Blocks className="w-3 h-3 text-[#F5CD2F]" /> : <Waves className="w-3 h-3 text-amber-300" />}
+                    <span>{isLegoLive ? LEGO_EVENT_SEASON_LABEL : 'SUMMER WIND · CHAPTER 1'}</span>
                   </div>
                   <h2
                     id="rewards-hub-title"
                     className="font-display font-black italic text-xl sm:text-2xl uppercase tracking-wide text-white leading-none truncate mt-0.5"
                   >
                     {tab === 'missions'
-                      ? 'BEACH MISSIONS & LOGIN STREAK'
+                      ? isLegoLive
+                        ? 'BRICK MISSIONS & LOGIN STREAK'
+                        : 'BEACH MISSIONS & LOGIN STREAK'
                       : tab === 'achievements'
                       ? 'MILESTONE TROPHIES & BOUNTIES'
                       : 'COMBAT CAREER & FIGHTER MASTERY'}
                   </h2>
-                  <p className="text-[11px] font-num text-cyan-100/80 mt-1 truncate">
+                  <p className="text-[11px] font-num text-slate-200 mt-1 truncate">
                     TITLE:{' '}
                     <span className="font-bold" style={{ color: equippedTitle.color }}>
                       {equippedTitle.name}
                     </span>{' '}
                     · SPIN TOKENS:{' '}
-                    <span className="text-amber-300 font-bold">{retention.spinTokens}</span>
+                    <span className="text-[#F5CD2F] font-bold">{retention.spinTokens}</span>
                     {retention.activeNemesis ? (
                       <>
                         {' · '}
@@ -771,9 +787,15 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
               <button
                 type="button"
                 onClick={() => setTab('missions')}
-                className={`px-3 sm:px-4 py-2 rounded-xl font-display font-black text-xs sm:text-sm uppercase tracking-wider border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2 font-display font-black text-xs sm:text-sm uppercase tracking-wider border-2 transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isLegoLive ? 'rounded-lg' : 'rounded-xl'
+                } ${
                   tab === 'missions'
-                    ? 'bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 border-amber-200 shadow-lg shadow-amber-400/25'
+                    ? isLegoLive
+                      ? 'lego-brick-yellow text-slate-950'
+                      : 'bg-gradient-to-r from-amber-300 to-orange-400 text-slate-950 border-amber-200 shadow-lg shadow-amber-400/25'
+                    : isLegoLive
+                    ? 'lego-brick-dark text-slate-100'
                     : 'bg-[#052942]/80 text-cyan-100 border-cyan-300/25 hover:border-cyan-300/50'
                 }`}
               >
@@ -784,9 +806,15 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
                 type="button"
                 data-testid="tab-achievements"
                 onClick={() => setTab('achievements')}
-                className={`px-3 sm:px-4 py-2 rounded-xl font-display font-black text-xs sm:text-sm uppercase tracking-wider border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2 font-display font-black text-xs sm:text-sm uppercase tracking-wider border-2 transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isLegoLive ? 'rounded-lg' : 'rounded-xl'
+                } ${
                   tab === 'achievements'
-                    ? 'bg-gradient-to-r from-emerald-300 to-teal-400 text-slate-950 border-emerald-200 shadow-lg shadow-emerald-400/25'
+                    ? isLegoLive
+                      ? 'lego-brick-green text-white'
+                      : 'bg-gradient-to-r from-emerald-300 to-teal-400 text-slate-950 border-emerald-200 shadow-lg shadow-emerald-400/25'
+                    : isLegoLive
+                    ? 'lego-brick-dark text-slate-100'
                     : 'bg-[#052942]/80 text-cyan-100 border-cyan-300/25 hover:border-cyan-300/50'
                 }`}
               >
@@ -801,9 +829,15 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
               <button
                 type="button"
                 onClick={() => setTab('career')}
-                className={`px-3 sm:px-4 py-2 rounded-xl font-display font-black text-xs sm:text-sm uppercase tracking-wider border transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 sm:px-4 py-2 font-display font-black text-xs sm:text-sm uppercase tracking-wider border-2 transition-all cursor-pointer flex items-center gap-1.5 ${
+                  isLegoLive ? 'rounded-lg' : 'rounded-xl'
+                } ${
                   tab === 'career'
-                    ? 'bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 border-cyan-200 shadow-lg shadow-cyan-400/25'
+                    ? isLegoLive
+                      ? 'lego-brick-blue text-white'
+                      : 'bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 border-cyan-200 shadow-lg shadow-cyan-400/25'
+                    : isLegoLive
+                    ? 'lego-brick-dark text-slate-100'
                     : 'bg-[#052942]/80 text-cyan-100 border-cyan-300/25 hover:border-cyan-300/50'
                 }`}
               >
@@ -817,7 +851,9 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
                     onClose();
                     onOpenWheel();
                   }}
-                  className="ml-auto relative overflow-hidden px-3.5 py-2 rounded-xl sw-wave-cta font-display font-black text-xs sm:text-sm uppercase tracking-wider cursor-pointer flex items-center gap-1.5"
+                  className={`ml-auto relative overflow-hidden px-3.5 py-2 font-display font-black text-xs sm:text-sm uppercase tracking-wider cursor-pointer flex items-center gap-1.5 ${
+                    isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                  }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Supply Spin ({retention.spinTokens})</span>
@@ -832,9 +868,9 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
                   initial={{ opacity: 0, y: -6, scale: 0.97 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  className="mb-3 px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-300/70 text-emerald-100 font-num text-xs font-bold flex items-center gap-2"
+                  className="mb-3 px-3.5 py-2 rounded-lg bg-emerald-500/20 border-2 border-emerald-300 text-emerald-100 font-num text-xs font-bold flex items-center gap-2"
                 >
-                  <Coins className="w-4 h-4 text-amber-300 shrink-0" />
+                  <Coins className="w-4 h-4 text-[#F5CD2F] shrink-0" />
                   <span>{claimBanner}</span>
                 </motion.div>
               )}
@@ -843,16 +879,18 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
             {tab === 'missions' ? (
               <div className="space-y-4">
                 {/* 7-Day Daily Supply Streak */}
-                <section className="sw-sun-card rounded-xl p-3.5">
+                <section className={`${isLegoLive ? 'lego-brick-dark rounded-lg' : 'sw-sun-card rounded-xl'} p-3.5`}>
                   <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                     <div>
-                      <div className="text-[10px] font-num font-bold text-amber-300 uppercase tracking-widest flex items-center gap-1.5">
+                      <div className="text-[10px] font-num font-bold text-[#F5CD2F] uppercase tracking-widest flex items-center gap-1.5">
                         <Flame className="w-3.5 h-3.5 text-orange-400" />
-                        <span>7-DAY BEACH LOGIN TRACK</span>
+                        <span>{isLegoLive ? '7-DAY BRICK LOGIN TRACK' : '7-DAY BEACH LOGIN TRACK'}</span>
                       </div>
-                      <p className="text-[11px] font-body text-cyan-100/80 mt-0.5">
+                      <p className="text-[11px] font-body text-slate-200 mt-0.5">
                         {canClaimLogin
-                          ? 'Claim today’s coastal drop & build your streak toward Day 7 Mega Tide.'
+                          ? isLegoLive
+                            ? 'Claim today’s LEGO drop & build your streak toward Day 7 Mega Brick Crate.'
+                            : 'Claim today’s coastal drop & build your streak toward Day 7 Mega Tide.'
                           : `Tomorrow (Day ${tomorrowDay}): +${tomorrowReward.label} ready at midnight!`}
                       </p>
                     </div>
@@ -867,16 +905,14 @@ export const DailyRewardsHubModal: React.FC<DailyRewardsHubModalProps> = ({
                             setClaimBurstKey((k) => k + 1);
                           }
                         }}
-                        className="relative overflow-hidden px-4 py-2 rounded-xl sw-wave-cta font-display font-black text-xs sm:text-sm uppercase tracking-wider cursor-pointer"
+                        className={`relative overflow-hidden px-4 py-2 font-display font-black text-xs sm:text-sm uppercase tracking-wider cursor-pointer ${
+                          isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                        }`}
                       >
-                        <span
-                          className="sw-gleam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                          aria-hidden="true"
-                        />
                         <span className="relative">Claim Day {nextLoginDay}</span>
                       </button>
                     ) : (
-                      <span className="px-3 py-1.5 rounded-xl bg-emerald-950/75 border border-emerald-400/50 text-emerald-300 font-num text-[11px] font-bold flex items-center gap-1">
+                      <span className="px-3 py-1.5 rounded-lg bg-emerald-950/75 border-2 border-emerald-400/60 text-emerald-300 font-num text-[11px] font-bold flex items-center gap-1">
                         <Check className="w-3.5 h-3.5" /> TODAY CLAIMED
                       </span>
                     )}

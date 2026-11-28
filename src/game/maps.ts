@@ -1,4 +1,4 @@
-export type ArenaMapId = 'classic' | 'frozen_tundra' | 'miyagi_dojo';
+export type ArenaMapId = 'classic' | 'frozen_tundra' | 'miyagi_dojo' | 'lego_world';
 
 export interface ArenaMapConfig {
   id: ArenaMapId;
@@ -33,7 +33,7 @@ export const ARENA_MAPS: Record<ArenaMapId, ArenaMapConfig> = {
     description:
       'Aurora-lit arctic valley framed by snow-capped peaks, frosted pines, ice monoliths, and a slick permafrost floor.',
     isNew: true,
-    aiVoteWeight: 3.5,
+    aiVoteWeight: 2.0,
     accentColor: '#38bdf8',
     floorColor: '#bae6fd',
   },
@@ -45,9 +45,21 @@ export const ARENA_MAPS: Record<ArenaMapId, ArenaMapConfig> = {
     description:
       'Inside a traditional wooden dojo house with a craftsman workspace, blocked upstairs loft, and interactive tables you can crash through.',
     isNew: true,
-    aiVoteWeight: 5.5,
+    aiVoteWeight: 3.5,
     accentColor: '#10b981',
     floorColor: '#7c4d2b',
+  },
+  lego_world: {
+    id: 'lego_world',
+    name: 'Lego Man World',
+    shortName: 'LEGO WORLD',
+    subtitle: 'Studded Brick Metropolis',
+    description:
+      'Season 2 LEGO Universe capital! Studded green ABS baseplate, modular brick skyline, stacked brick walls, and smashable LEGO crates.',
+    isNew: true,
+    aiVoteWeight: 6.5,
+    accentColor: '#F5CD2F',
+    floorColor: '#16A34A',
   },
 };
 
@@ -55,12 +67,18 @@ export const ARENA_MAP_LIST: ArenaMapConfig[] = [
   ARENA_MAPS.classic,
   ARENA_MAPS.frozen_tundra,
   ARENA_MAPS.miyagi_dojo,
+  ARENA_MAPS.lego_world,
 ];
 
 export const DEFAULT_ARENA_MAP_ID: ArenaMapId = 'classic';
 
 export function isValidArenaMapId(value: unknown): value is ArenaMapId {
-  return value === 'classic' || value === 'frozen_tundra' || value === 'miyagi_dojo';
+  return (
+    value === 'classic' ||
+    value === 'frozen_tundra' ||
+    value === 'miyagi_dojo' ||
+    value === 'lego_world'
+  );
 }
 
 export function getArenaMapConfig(mapId: ArenaMapId): ArenaMapConfig {
@@ -68,8 +86,7 @@ export function getArenaMapConfig(mapId: ArenaMapId): ArenaMapConfig {
 }
 
 /**
- * AI opponents strongly favor voting for newly released maps (Miyagi-Do's Dojo & Frozen Tundra).
- * Default weights: Classic = 1.0 (10%), Frozen Tundra (NEW) = 3.5 (35%), Miyagi-Do's Dojo (NEW) = 5.5 (55%).
+ * AI opponents strongly favor voting for newly released maps (Lego Man World, Miyagi-Do's Dojo, Frozen Tundra).
  */
 export function pickAiMapVote(rng: () => number = Math.random): ArenaMapId {
   const totalWeight = ARENA_MAP_LIST.reduce((acc, m) => acc + Math.max(0.1, m.aiVoteWeight), 0);
@@ -81,7 +98,7 @@ export function pickAiMapVote(rng: () => number = Math.random): ArenaMapId {
       return ARENA_MAP_LIST[i].id;
     }
   }
-  return 'miyagi_dojo';
+  return 'lego_world';
 }
 
 export type RankedVotePriority = 'player' | 'ai';
@@ -136,6 +153,7 @@ export function resolveRankedMapVote(
     classic: 0,
     frozen_tundra: 0,
     miyagi_dojo: 0,
+    lego_world: 0,
   };
   votes[playerVote] += 1;
   votes[aiVote] += 1;

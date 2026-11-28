@@ -5,11 +5,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Box, Coins, Flame, Shield, Sparkles, Trophy, Waves, X, Zap } from 'lucide-react';
+import { Blocks, Box, Coins, Flame, Shield, Sparkles, Trophy, Waves, X, Zap } from 'lucide-react';
 import { CrateRarity, CrateRewardDrop, RetentionState } from '../game/retention';
 import { BOOSTER_MAP } from '../game/boosters';
 import { soundFx } from '../game/soundEffects';
 import { isSummerWindActive } from '../game/summerWindEvent';
+import { isLegoUniverseLive } from '../game/legoUniverseEvent';
 import { DopamineBurst } from './DopamineBurst';
 
 interface VictoryCrateModalProps {
@@ -354,6 +355,8 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -362,7 +365,7 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#021424]/82 backdrop-blur-sm select-none box-border"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#060d1a]/86 backdrop-blur-sm select-none box-border"
           style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx + 12}px` } : undefined}
         >
           <motion.div
@@ -373,11 +376,27 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-            className={`relative w-full max-w-md sw-ocean-glass rounded-2xl border-2 ${rarityStyle.border} ${rarityStyle.glow} p-4 sm:p-6 shadow-2xl text-white max-h-[90dvh] overflow-y-auto overflow-x-hidden`}
+            className={`relative w-full max-w-md ${
+              isLegoLive
+                ? 'lego-brick-card rounded-xl'
+                : `sw-ocean-glass rounded-2xl border-2 ${rarityStyle.border} ${rarityStyle.glow}`
+            } p-4 sm:p-6 shadow-2xl text-white max-h-[90dvh] overflow-y-auto overflow-x-hidden`}
           >
+            {isLegoLive && (
+              <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 mb-3" />
+            )}
+
             <DopamineBurst
               triggerKey={crateBurstKey}
-              label={openedDrop?.isJackpot ? 'MYTHIC TIDE!' : 'VAULT CRACKED!'}
+              label={
+                isLegoLive
+                  ? openedDrop?.isJackpot
+                    ? 'MYTHIC BRICK DROP!'
+                    : 'LEGO VAULT CRACKED!'
+                  : openedDrop?.isJackpot
+                  ? 'MYTHIC TIDE!'
+                  : 'VAULT CRACKED!'
+              }
               sublabel={openedDrop?.label}
               accent={openedDrop?.rarity === 'mythic' ? 'coral' : 'gold'}
               particleCount={30}
@@ -388,16 +407,20 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close Mystery Crate Vault"
-              className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100 flex items-center justify-center transition-colors cursor-pointer z-10"
+              className={`absolute top-4 right-4 w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer z-10 ${
+                isLegoLive
+                  ? 'lego-brick-dark text-white hover:bg-[#F5CD2F] hover:text-slate-950'
+                  : 'bg-cyan-950/90 border border-cyan-300/30 hover:bg-amber-300 hover:text-slate-950 text-cyan-100'
+              }`}
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Header */}
             <div className="text-center pr-6">
-              <div className={`inline-flex items-center gap-1.5 text-[10px] font-num font-bold uppercase tracking-widest ${rarityStyle.text}`}>
-                <Waves className="w-3.5 h-3.5 text-cyan-300" />
-                <span>SUMMER WIND VAULT · {pendingList.length} READY</span>
+              <div className={`inline-flex items-center gap-1.5 text-[10px] font-num font-bold uppercase tracking-widest ${isLegoLive ? 'text-[#F5CD2F]' : rarityStyle.text}`}>
+                {isLegoLive ? <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" /> : <Waves className="w-3.5 h-3.5 text-cyan-300" />}
+                <span>{isLegoLive ? 'LEGO UNIVERSE VAULT' : 'SUMMER WIND VAULT'} · {pendingList.length} READY</span>
               </div>
               <h2
                 id="victory-crate-title"
@@ -405,9 +428,9 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
               >
                 {openedDrop ? 'CHEST UNLOCKED!' : rarityStyle.name}
               </h2>
-              <p className="text-[11px] font-num text-cyan-100/80 mt-1">
-                CHARGE: <strong className="text-cyan-300">{retention.crateCharge ?? 0}%</strong> · NEXT MYTHIC GUARANTEED IN{' '}
-                <strong className="text-amber-300">{cratesUntilMythic}</strong> CRATE{cratesUntilMythic === 1 ? '' : 'S'}
+              <p className="text-[11px] font-num text-slate-200 mt-1">
+                CHARGE: <strong className="text-sky-300">{retention.crateCharge ?? 0}%</strong> · NEXT MYTHIC GUARANTEED IN{' '}
+                <strong className="text-[#F5CD2F]">{cratesUntilMythic}</strong> CRATE{cratesUntilMythic === 1 ? '' : 'S'}
               </p>
             </div>
 
@@ -555,12 +578,10 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
                   type="button"
                   data-testid="btn-crack-crate-now"
                   onClick={triggerOpenNow}
-                  className="relative overflow-hidden w-full py-3 rounded-xl sw-wave-cta font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
+                  className={`relative overflow-hidden w-full py-3 font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 ${
+                    isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                  }`}
                 >
-                  <span
-                    className="sw-gleam pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
-                    aria-hidden="true"
-                  />
                   <Zap className="w-4 h-4 fill-slate-950 relative" />
                   <span className="relative">CRACK OPEN NOW</span>
                 </button>
@@ -570,7 +591,9 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
                   type="button"
                   data-testid="btn-open-next-crate"
                   onClick={handleNextCrate}
-                  className="relative overflow-hidden w-full py-3 rounded-xl sw-wave-cta font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
+                  className={`relative overflow-hidden w-full py-3 font-display font-black italic text-lg uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2 ${
+                    isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                  }`}
                 >
                   <Box className="w-4 h-4 relative" />
                   <span className="relative">OPEN NEXT CRATE ({pendingList.length} LEFT)</span>
@@ -580,7 +603,11 @@ export const VictoryCrateModal: React.FC<VictoryCrateModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2.5 rounded-xl bg-cyan-950/90 hover:bg-cyan-900 text-cyan-100 font-display font-bold text-sm uppercase tracking-wider border border-cyan-300/30 cursor-pointer transition-colors"
+                  className={`w-full py-2.5 font-display font-bold text-sm uppercase tracking-wider cursor-pointer transition-colors ${
+                    isLegoLive
+                      ? 'rounded-lg lego-brick-dark text-white hover:border-[#F5CD2F]'
+                      : 'rounded-xl bg-cyan-950/90 hover:bg-cyan-900 text-cyan-100 border border-cyan-300/30'
+                  }`}
                 >
                   <span>{openedDrop ? 'Collect & Continue' : 'Back to Arena'}</span>
                 </button>

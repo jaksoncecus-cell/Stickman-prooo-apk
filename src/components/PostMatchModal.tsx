@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Award, Box, Check, Coins, Flame, Gem, Home, RotateCcw, Shield, Sparkles, Sun, TrendingDown, Trophy, Unlock, Wand2, Waves, Zap } from 'lucide-react';
+import { Award, Blocks, Box, Check, Coins, Flame, Gem, Home, RotateCcw, Shield, Sparkles, Sun, TrendingDown, Trophy, Unlock, Wand2, Waves, Zap } from 'lucide-react';
 import { MatchRewardResult, RankDefinition, calculateRankProgress, getNextRank } from '../game/ranks';
 import {
   AchievementDefinition,
@@ -22,6 +22,8 @@ import { PLAYABLE_CHARACTERS, CharacterId } from '../game/characters';
 import { BUILDER_CHAPTER_BADGE, BUILDER_UNLOCK_PURPLE_SHARDS } from '../game/customCharacters';
 import { soundFx } from '../game/soundEffects';
 import { isSummerWindActive, getSummerWindMatchHeadline } from '../game/summerWindEvent';
+import { getLegoUniverseMatchHeadline, isLegoUniverseLive } from '../game/legoUniverseEvent';
+import { BountyContract } from '../game/addictingFeatures';
 import { DopamineBurst } from './DopamineBurst';
 
 interface PostMatchModalProps {
@@ -68,6 +70,13 @@ interface PostMatchModalProps {
   totalDiamondShards?: number;
   builderUnlocked?: boolean;
   onOpenBuilder?: () => void;
+  piggyCoinsAdded?: number;
+  piggyShardsAdded?: number;
+  scratchTicketsEarned?: number;
+  newlyReadyBounties?: BountyContract[];
+  orbsCollectedInMatch?: number;
+  onOpenArcade?: () => void;
+  isLegoThemeActive?: boolean;
   rightDeadZonePx?: number;
 }
 
@@ -141,6 +150,13 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
   totalDiamondShards = 0,
   builderUnlocked = false,
   onOpenBuilder,
+  piggyCoinsAdded = 0,
+  piggyShardsAdded = 0,
+  scratchTicketsEarned = 0,
+  newlyReadyBounties = [],
+  orbsCollectedInMatch = 0,
+  onOpenArcade,
+  isLegoThemeActive = false,
   rightDeadZonePx = 0,
 }) => {
   const cutsceneCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -495,6 +511,40 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                   >
                     <Wand2 className="w-3 h-3" />
                     <span>{builderUnlocked ? 'BUILDER (CH.1)' : 'UNLOCK FORGE'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(piggyCoinsAdded > 0 || scratchTicketsEarned > 0 || orbsCollectedInMatch > 0 || newlyReadyBounties.length > 0) && (
+              <div
+                data-testid="postmatch-arcade-vault"
+                className="mb-2.5 p-2.5 arcade-chamfer-sm bg-gradient-to-r from-amber-950/75 via-slate-900 to-orange-950/75 border border-amber-400/60 flex items-center justify-between gap-2 text-[11px] font-num"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {piggyCoinsAdded > 0 && (
+                    <span className="font-black text-amber-300 tabular-nums">
+                      VAULT +{piggyCoinsAdded.toLocaleString()} C{piggyShardsAdded > 0 ? ` · +${piggyShardsAdded}P` : ''}
+                    </span>
+                  )}
+                  {scratchTicketsEarned > 0 && (
+                    <span className="font-black text-yellow-200">+{scratchTicketsEarned} SCRATCH TICKET!</span>
+                  )}
+                  {orbsCollectedInMatch > 0 && (
+                    <span className="font-bold text-cyan-200">{orbsCollectedInMatch} ORB{orbsCollectedInMatch > 1 ? 'S' : ''} POPPED</span>
+                  )}
+                  {newlyReadyBounties.length > 0 && (
+                    <span className="font-black text-emerald-300">{newlyReadyBounties.length} BOUNTY READY!</span>
+                  )}
+                </div>
+                {onOpenArcade && (
+                  <button
+                    type="button"
+                    data-testid="btn-postmatch-open-arcade"
+                    onClick={onOpenArcade}
+                    className="px-2.5 py-1 bg-amber-300 hover:bg-amber-200 text-slate-950 font-black uppercase text-[10px] cursor-pointer shrink-0"
+                  >
+                    OPEN ARCADE
                   </button>
                 )}
               </div>
@@ -932,7 +982,10 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
     );
   }
 
-  const waveHeadline = getSummerWindMatchHeadline(won, Boolean(rewards?.didRankUp), maxCombo);
+  const isLegoLive = isLegoThemeActive || isLegoUniverseLive();
+  const waveHeadline = isLegoLive
+    ? getLegoUniverseMatchHeadline(won, Boolean(rewards?.didRankUp), maxCombo)
+    : getSummerWindMatchHeadline(won, Boolean(rewards?.didRankUp), maxCombo);
 
   return (
     <AnimatePresence>
@@ -942,7 +995,7 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#02121f]/88 backdrop-blur-sm select-none box-border"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#060d1a]/88 backdrop-blur-sm select-none box-border"
           style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx + 12}px` } : undefined}
         >
           <motion.div
@@ -950,21 +1003,43 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-            className={`relative w-full max-w-md sw-ocean-glass rounded-2xl border-2 ${
-              won ? 'border-cyan-300/85 shadow-[0_24px_60px_-12px_rgba(34,211,238,0.45)]' : 'border-rose-400/75 shadow-[0_24px_60px_-12px_rgba(244,63,94,0.35)]'
+            className={`relative w-full max-w-md ${
+              isLegoLive ? 'lego-brick-card border-[#F5CD2F]' : 'sw-ocean-glass border-2'
+            } rounded-xl ${
+              isLegoLive
+                ? ''
+                : won
+                ? 'border-cyan-300/85 shadow-[0_24px_60px_-12px_rgba(34,211,238,0.45)]'
+                : 'border-rose-400/75 shadow-[0_24px_60px_-12px_rgba(244,63,94,0.35)]'
             } p-4 sm:p-5 text-white max-h-[92dvh] overflow-y-auto`}
           >
+            {isLegoLive && (
+              <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-3" />
+            )}
+
             <DopamineBurst
               triggerKey={burstKey}
-              label={rewards.didRankUp ? 'TIDAL RANK UP!' : won ? 'PURE WAVE VICTORY!' : undefined}
+              label={
+                isLegoLive
+                  ? rewards.didRankUp
+                    ? 'BRICK RANK UP!'
+                    : won
+                    ? 'LEGO UNIVERSE VICTORY!'
+                    : undefined
+                  : rewards.didRankUp
+                  ? 'TIDAL RANK UP!'
+                  : won
+                  ? 'PURE WAVE VICTORY!'
+                  : undefined
+              }
               sublabel={won ? `+${totalCoinsAwarded.toLocaleString()} COINS` : undefined}
               particleCount={30}
               radius={160}
-              accent={rewards.didRankUp ? 'gold' : 'aqua'}
+              accent={rewards.didRankUp || isLegoLive ? 'gold' : 'aqua'}
             />
 
-            {/* Coastal Progression Banner */}
-            <div className="mb-2.5 rounded-xl overflow-hidden border border-cyan-300/40 shadow-lg bg-[#041929]">
+            {/* Progression Cutscene Banner */}
+            <div className={`mb-2.5 rounded-lg overflow-hidden shadow-lg ${isLegoLive ? 'border-2 border-[#09111F] bg-[#09111F]' : 'border border-cyan-300/40 bg-[#041929]'}`}>
               <canvas
                 ref={cutsceneCanvasRef}
                 width={400}
@@ -976,8 +1051,14 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
 
             {/* Outcome Header */}
             <div className="text-center pb-1.5">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest text-cyan-200 mb-0.5">
-                {won ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Waves className="w-3.5 h-3.5 text-rose-300" />}
+              <div className={`inline-flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest mb-0.5 ${isLegoLive ? 'text-[#F5CD2F]' : 'text-cyan-200'}`}>
+                {isLegoLive ? (
+                  <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" />
+                ) : won ? (
+                  <Sun className="w-3.5 h-3.5 text-amber-300" />
+                ) : (
+                  <Waves className="w-3.5 h-3.5 text-rose-300" />
+                )}
                 <span>{waveHeadline.kicker}</span>
               </div>
               <motion.div
@@ -986,13 +1067,15 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                 transition={{ type: 'spring', stiffness: 420, damping: 20 }}
                 className={`font-display font-black italic text-4xl sm:text-5xl tracking-wide uppercase leading-none ${
                   won
-                    ? 'text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-200 to-rose-300 drop-shadow-[0_4px_18px_rgba(34,211,238,0.45)]'
-                    : 'text-rose-400 drop-shadow-[0_4px_18px_rgba(244,63,94,0.4)]'
+                    ? isLegoLive
+                      ? 'text-[#F5CD2F] drop-shadow-[0_3px_0_#09111F]'
+                      : 'text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-cyan-200 to-rose-300 drop-shadow-[0_4px_18px_rgba(34,211,238,0.45)]'
+                    : 'text-rose-400 drop-shadow-[0_3px_0_#09111F]'
                 }`}
               >
                 {waveHeadline.headline}
               </motion.div>
-              <p className="text-xs font-num text-cyan-200/80 mt-1">
+              <p className={`text-xs font-num mt-1 ${isLegoLive ? 'text-amber-100/85' : 'text-cyan-200/80'}`}>
                 VS <span className="text-white font-bold">{opponentName}</span>
                 {opponentRank ? ` · ${opponentRank.name}` : ''}
               </p>
@@ -1055,27 +1138,27 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
 
             {/* Animated Rolling Rewards Grid */}
             <div className="grid grid-cols-2 gap-2.5 my-2.5">
-              <div className="bg-[#041d30]/90 border border-cyan-300/30 rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-num text-cyan-200/80 uppercase tracking-wider flex items-center justify-center gap-1">
-                  <Zap className="w-3 h-3 text-cyan-300" />
+              <div className={`${isLegoLive ? 'lego-brick-dark rounded-lg' : 'bg-[#041d30]/90 border border-cyan-300/30 rounded-xl'} p-2.5 text-center`}>
+                <div className={`text-[10px] font-num uppercase tracking-wider flex items-center justify-center gap-1 ${isLegoLive ? 'text-slate-200' : 'text-cyan-200/80'}`}>
+                  <Zap className="w-3 h-3 text-sky-300" />
                   <span>{rewards.xpEarned >= 0 ? 'XP Earned' : 'XP Loss'}</span>
                 </div>
                 <div
                   className={`text-2xl font-num font-black mt-0.5 ${
-                    rewards.xpEarned >= 0 ? 'text-cyan-200' : 'text-rose-300'
+                    rewards.xpEarned >= 0 ? 'text-sky-300' : 'text-rose-300'
                   }`}
                 >
                   {animatedXp >= 0 ? `+${animatedXp}` : animatedXp}{' '}
-                  <span className="text-xs text-cyan-300/70">XP</span>
+                  <span className="text-xs text-sky-200/80">XP</span>
                 </div>
               </div>
 
-              <div className="bg-[#041d30]/90 border border-amber-300/40 rounded-xl p-2.5 text-center">
-                <div className="text-[10px] font-num text-cyan-200/80 uppercase tracking-wider flex items-center justify-center gap-1">
-                  <Coins className="w-3 h-3 text-amber-300" />
+              <div className={`${isLegoLive ? 'lego-brick-dark rounded-lg border-[#F5CD2F]' : 'bg-[#041d30]/90 border border-amber-300/40 rounded-xl'} p-2.5 text-center`}>
+                <div className={`text-[10px] font-num uppercase tracking-wider flex items-center justify-center gap-1 ${isLegoLive ? 'text-amber-100' : 'text-cyan-200/80'}`}>
+                  <Coins className="w-3 h-3 text-[#F5CD2F]" />
                   <span>Coins Earned</span>
                 </div>
-                <div className="text-2xl font-num font-black text-amber-300 mt-0.5 tabular-nums">
+                <div className="text-2xl font-num font-black text-[#F5CD2F] mt-0.5 tabular-nums">
                   +{animatedCoins.toLocaleString()} <span className="text-xs text-amber-200">C</span>
                 </div>
               </div>
@@ -1119,6 +1202,40 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                   >
                     <Wand2 className="w-3 h-3" />
                     <span>{builderUnlocked ? 'BUILDER (CH.1)' : 'UNLOCK FORGE'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {(piggyCoinsAdded > 0 || scratchTicketsEarned > 0 || orbsCollectedInMatch > 0 || newlyReadyBounties.length > 0) && (
+              <div
+                data-testid="postmatch-arcade-vault"
+                className="mb-2.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-950/75 via-[#041d30] to-orange-950/75 border border-amber-300/65 flex items-center justify-between gap-2 text-[11px] font-num"
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {piggyCoinsAdded > 0 && (
+                    <span className="font-black text-amber-300 tabular-nums">
+                      VAULT +{piggyCoinsAdded.toLocaleString()} C{piggyShardsAdded > 0 ? ` · +${piggyShardsAdded}P` : ''}
+                    </span>
+                  )}
+                  {scratchTicketsEarned > 0 && (
+                    <span className="font-black text-yellow-200">+{scratchTicketsEarned} SCRATCH TICKET!</span>
+                  )}
+                  {orbsCollectedInMatch > 0 && (
+                    <span className="font-bold text-cyan-200">{orbsCollectedInMatch} ORB{orbsCollectedInMatch > 1 ? 'S' : ''} POPPED</span>
+                  )}
+                  {newlyReadyBounties.length > 0 && (
+                    <span className="font-black text-emerald-300">{newlyReadyBounties.length} BOUNTY READY!</span>
+                  )}
+                </div>
+                {onOpenArcade && (
+                  <button
+                    type="button"
+                    data-testid="btn-postmatch-open-arcade"
+                    onClick={onOpenArcade}
+                    className="px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-200 text-slate-950 font-black uppercase text-[10px] cursor-pointer shrink-0"
+                  >
+                    OPEN ARCADE
                   </button>
                 )}
               </div>
@@ -1536,7 +1653,9 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                 type="button"
                 data-testid="btn-postmatch-play-again"
                 onClick={onPlayAgain}
-                className="flex-1 py-3 px-4 rounded-xl sw-wave-cta font-display font-black text-base tracking-wider uppercase cursor-pointer flex items-center justify-center gap-2"
+                className={`flex-1 py-3 px-4 font-display font-black text-base tracking-wider uppercase cursor-pointer flex items-center justify-center gap-2 ${
+                  isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                }`}
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Play Next Match</span>
@@ -1545,7 +1664,11 @@ export const PostMatchModal: React.FC<PostMatchModalProps> = ({
                 type="button"
                 data-testid="btn-postmatch-main-menu"
                 onClick={onReturnToMenu}
-                className="py-3 px-5 rounded-xl bg-[#041d30] hover:bg-[#062d48] text-cyan-100 font-display font-bold text-sm uppercase tracking-wider transition-colors border border-cyan-300/35 hover:border-cyan-200 cursor-pointer flex items-center justify-center gap-1.5"
+                className={`py-3 px-5 font-display font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                  isLegoLive
+                    ? 'rounded-lg lego-brick-dark text-white hover:border-[#F5CD2F]'
+                    : 'rounded-xl bg-[#041d30] hover:bg-[#062d48] text-cyan-100 border border-cyan-300/35 hover:border-cyan-200'
+                }`}
               >
                 <Home className="w-4 h-4" />
                 <span>Main Menu</span>

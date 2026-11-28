@@ -482,6 +482,18 @@ const FIGHTER_PRESENTATIONS: Record<CharacterId, FighterPresentation> = {
     primaryButtonClass: 'from-cyan-400 via-amber-300 to-rose-400 text-slate-950',
     isMatteZeroVfx: false,
   },
+  legomanspeed: {
+    code: 'LSPD',
+    accentHex: '#F5CD2F',
+    secondaryHex: '#D01012',
+    badgeText: 'LEGO UNIVERSE S2 · 4 ULTS',
+    combatBrief: '5-Hit Speed-Brick · Volt Bolt · Brick Tornado · 4 Ults',
+    stanceSubtitle: 'Lego Man Speed · Scarlet Speedforce Builder',
+    emblemBgStyle: 'linear-gradient(135deg, #D01012 0%, #ef4444 45%, #F5CD2F 100%)',
+    selectedCardClass: 'border-yellow-400 bg-red-950/45 ring-2 ring-yellow-400',
+    primaryButtonClass: 'from-red-600 via-amber-400 to-yellow-300 text-slate-950',
+    isMatteZeroVfx: false,
+  },
 };
 
 export function getFighterPresentation(id: CharacterId | string): FighterPresentation {

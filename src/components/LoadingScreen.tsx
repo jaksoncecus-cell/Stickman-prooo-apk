@@ -4,10 +4,11 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Swords, Waves } from 'lucide-react';
+import { Blocks, Swords, Waves, Zap } from 'lucide-react';
 import { CHARACTER_LIST, CharacterId, PLAYABLE_CHARACTERS } from '../game/characters';
 import { getFighterPresentation } from '../game/uiPresentation';
 import { isSummerWindActive, SUMMER_WIND_EVENT } from '../game/summerWindEvent';
+import { isLegoUniverseLive, LEGO_EVENT_SEASON_LABEL } from '../game/legoUniverseEvent';
 import { BrandEmblemSvg } from './BrandEmblemSvg';
 import summerBeachArenaArt from '../assets/images/summer_wind_beach_arena_1795811318003.jpg';
 import beachDudeCrestArt from '../assets/images/beach_dude_crest_1795811318172.jpg';
@@ -263,6 +264,235 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   const handleImageError = (id: string) => {
     setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   };
+
+  if (isLegoUniverseLive()) {
+    return (
+      <div
+        data-testid="loading-screen"
+        aria-busy={progress < 100}
+        aria-label="Loading Stickman Pro Combat LEGO Universe Season 2 Chapter 1"
+        className={`fixed inset-0 z-[100] lego-baseplate text-slate-100 select-none overflow-hidden transition-opacity duration-350 ${
+          exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+      >
+        {rightDeadZonePx > 0 && (
+          <div
+            aria-hidden="true"
+            className="fixed top-0 right-0 bottom-0 bg-[#020204] pointer-events-none z-30 border-l-2 border-[#09111F]"
+            style={{ width: `${rightDeadZonePx}px` }}
+          />
+        )}
+
+        <div
+          className="relative h-full flex flex-col justify-between overflow-hidden"
+          style={{
+            width: rightDeadZonePx > 0 ? `calc(100% - ${rightDeadZonePx}px)` : '100%',
+          }}
+        >
+          {/* Full-Bleed Duel Artwork with Deep Studded Navy Scrim */}
+          <div className="absolute inset-0 z-0 overflow-hidden bg-[#0B1628]">
+            {LOADING_DUELS.map((duel, idx) => {
+              const isActive = idx === activeIndex;
+              const hasFailed = Boolean(failedImages[duel.id]);
+              return (
+                <div
+                  key={duel.id}
+                  aria-hidden={!isActive}
+                  className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+                    isActive ? 'opacity-70' : 'opacity-0'
+                  }`}
+                >
+                  {hasFailed ? (
+                    <div className="w-full h-full bg-[#0B1628] flex items-center justify-center">
+                      <Blocks className="w-16 h-16 text-[#F5CD2F]/35" />
+                    </div>
+                  ) : (
+                    <img
+                      src={duel.image}
+                      alt={`${PLAYABLE_CHARACTERS[duel.leftId]?.name ?? duel.leftId} fighting ${
+                        PLAYABLE_CHARACTERS[duel.rightId]?.name ?? duel.rightId
+                      }`}
+                      referrerPolicy="no-referrer"
+                      onError={() => handleImageError(duel.id)}
+                      className={`w-full h-full object-cover object-center ${
+                        prefersReducedMotion ? '' : 'transition-transform duration-[1400ms] ease-out'
+                      }`}
+                      style={{
+                        transform: prefersReducedMotion || !isActive ? 'scale(1)' : 'scale(1.045)',
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+
+            <div
+              aria-hidden="true"
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(11,22,40,0.88) 0%, rgba(11,22,40,0.48) 42%, rgba(11,22,40,0.98) 100%)',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-30 lego-stud-strip"
+            />
+          </div>
+
+          {/* Top LEGO Studded Header Strip */}
+          <header
+            className={`relative z-10 shrink-0 flex items-center justify-between gap-4 border-b-2 border-[#09111F] bg-[#0B1628]/95 ${
+              isNarrowSafeArea ? 'px-4 py-2.5' : 'px-5 sm:px-8 py-3 sm:py-4'
+            }`}
+          >
+            <BrandEmblemSvg compact={isNarrowSafeArea} />
+
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-slate-100 tracking-wide whitespace-nowrap">
+              <div className="hidden md:flex items-center gap-2 rounded-md border-2 border-[#09111F] bg-[#F5CD2F] text-slate-950 px-3 py-1 shadow-[0_3px_0_#9a6b00]">
+                <Zap className="w-3.5 h-3.5 text-[#D01012] fill-[#D01012]" />
+                <span className="font-num text-[11px] font-black uppercase tracking-wider">
+                  {LEGO_EVENT_SEASON_LABEL} · NEW: LEGO MAN SPEED &amp; LEGO MAN WORLD
+                </span>
+              </div>
+              <span className="font-num font-black tabular-nums text-[#F5CD2F] bg-[#0055BF] border-2 border-[#09111F] px-2.5 py-1 rounded">
+                {String(activeIndex + 1).padStart(2, '0')} / {String(LOADING_DUELS.length).padStart(2, '0')}
+              </span>
+              <span className="hidden sm:inline font-display font-bold uppercase text-white">
+                {activeDuel.arena}
+              </span>
+            </div>
+          </header>
+
+          {/* Bottom-Aligned VS Spotlight + Studded Matchup Bricks + LEGO Progress Bar */}
+          <div
+            className={`relative z-10 flex-1 min-h-0 flex flex-col justify-end ${
+              isNarrowSafeArea ? 'px-4 pb-3 gap-2.5' : 'px-5 sm:px-8 pb-4 sm:pb-6 gap-3 sm:gap-4'
+            }`}
+          >
+            <div className="max-w-4xl">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#D01012] border-2 border-[#09111F] text-[10px] font-num font-black uppercase tracking-widest text-white mb-1.5 shadow-[0_3px_0_#66070a]">
+                <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" />
+                <span>LEGO UNIVERSE · FLASH-FORGED SPEED UPDATE</span>
+              </div>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span
+                  className="font-display font-black italic uppercase tracking-wide text-2xl sm:text-4xl leading-none whitespace-nowrap drop-shadow-[0_3px_0_#09111F]"
+                  style={{ color: leftPres.accentHex }}
+                >
+                  {leftChar.name}
+                </span>
+
+                <span className="font-display font-black italic text-lg sm:text-2xl text-[#F5CD2F] tracking-widest whitespace-nowrap drop-shadow-[0_2px_0_#09111F]">
+                  VS
+                </span>
+
+                <span
+                  className="font-display font-black italic uppercase tracking-wide text-2xl sm:text-4xl leading-none whitespace-nowrap drop-shadow-[0_3px_0_#09111F]"
+                  style={{ color: rightPres.accentHex }}
+                >
+                  {rightChar.name}
+                </span>
+              </div>
+
+              <div className="hidden lg:flex items-center gap-2 mt-1 text-xs font-semibold text-amber-200">
+                <span>{leftPres.combatBrief}</span>
+                <span aria-hidden="true" className="text-slate-400">·</span>
+                <span>{rightPres.combatBrief}</span>
+              </div>
+
+              <p className="mt-1 text-xs sm:text-sm text-white font-medium max-w-2xl leading-snug drop-shadow-[0_2px_0_#09111F]">
+                {activeDuel.tip}
+              </p>
+            </div>
+
+            {/* Featured Matchup Bricks */}
+            <div
+              aria-label="Featured fighting matchups"
+              className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 sm:gap-2"
+            >
+              {LOADING_DUELS.map((duel, idx) => {
+                const isActive = idx === activeIndex;
+                const isPassed = idx < activeIndex;
+                const hasFailed = Boolean(failedImages[duel.id]);
+                return (
+                  <div
+                    key={duel.id}
+                    className={`relative aspect-video overflow-hidden rounded border-2 transition-all duration-300 ${
+                      isActive
+                        ? 'border-[#F5CD2F] ring-2 ring-[#D01012] shadow-[0_4px_0_#9a6b00] scale-[1.04] z-10'
+                        : isPassed
+                        ? 'border-[#0055BF] opacity-90'
+                        : 'border-[#1e3a6d] opacity-65'
+                    }`}
+                  >
+                    {hasFailed ? (
+                      <div className="w-full h-full bg-[#0B1628] flex items-center justify-center">
+                        <Blocks className="w-4 h-4 text-[#F5CD2F]/60" />
+                      </div>
+                    ) : (
+                      <img
+                        src={duel.image}
+                        alt={duel.shortPair}
+                        referrerPolicy="no-referrer"
+                        onError={() => handleImageError(duel.id)}
+                        className="w-full h-full object-cover object-center"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#09111F]/95 via-[#09111F]/20 to-transparent"
+                    />
+                    <div className="absolute inset-x-1.5 bottom-1 flex items-center justify-between gap-1">
+                      <span
+                        className={`text-[9px] sm:text-[10.5px] font-display font-black tracking-wide truncate leading-none ${
+                          isActive ? 'text-[#F5CD2F]' : 'text-white'
+                        }`}
+                      >
+                        {duel.shortPair}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Studded Red & Yellow Blocky LEGO Progress Bar */}
+            <div className="space-y-1.5 pt-0.5">
+              <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                <span className="font-display font-bold uppercase tracking-wider text-white truncate">
+                  {phaseLabel}
+                </span>
+                <span
+                  data-testid="loading-percent"
+                  className="font-num font-black tabular-nums text-[#F5CD2F] shrink-0"
+                >
+                  {roundedPercent}%
+                </span>
+              </div>
+
+              <div
+                role="progressbar"
+                aria-valuenow={roundedPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Loading progress"
+                className="relative w-full h-4 sm:h-4.5 bg-[#09111F] border-2 border-[#0055BF] rounded overflow-hidden p-[2px] shadow-[0_4px_0_#050a14]"
+              >
+                <div
+                  className="h-full w-full origin-left rounded-sm bg-gradient-to-r from-[#D01012] via-[#F5CD2F] to-[#16A34A] relative overflow-hidden lego-stud-strip"
+                  style={{
+                    transform: `scaleX(${Math.max(0.015, progress / 100)})`,
+                    willChange: 'transform',
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isSummerWindActive()) {
     return (

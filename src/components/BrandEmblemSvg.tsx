@@ -1,5 +1,6 @@
 import React from 'react';
 import { isSummerWindActive, SUMMER_WIND_EVENT } from '../game/summerWindEvent';
+import { isLegoUniverseLive, LEGO_EVENT_SEASON_LABEL } from '../game/legoUniverseEvent';
 
 interface BrandEmblemSvgProps {
   compact?: boolean;
@@ -13,6 +14,63 @@ export const BrandEmblemSvg: React.FC<BrandEmblemSvgProps> = ({
   compact = false,
   className = '',
 }) => {
+  if (isLegoUniverseLive()) {
+    return (
+      <div className={`flex items-center gap-2.5 select-none shrink-0 ${className}`}>
+        <svg
+          viewBox="0 0 48 48"
+          className={compact ? 'w-9 h-9 shrink-0' : 'w-11 h-11 shrink-0'}
+          role="img"
+          aria-label="Stickman Pro Combat LEGO Universe crest"
+        >
+          {/* Brick studs on top */}
+          <rect x="8" y="2" width="12" height="5" rx="1.5" fill="#FFE14D" stroke="#09111F" strokeWidth="2" />
+          <rect x="28" y="2" width="12" height="5" rx="1.5" fill="#FFE14D" stroke="#09111F" strokeWidth="2" />
+          {/* Main Red & Blue interlocking LEGO brick shield */}
+          <rect x="4" y="6" width="40" height="38" rx="4" fill="#D01012" stroke="#09111F" strokeWidth="2.5" />
+          <rect x="4" y="25" width="40" height="19" rx="3" fill="#0055BF" stroke="#09111F" strokeWidth="2.5" />
+          {/* Top gloss highlight */}
+          <rect x="7" y="9" width="34" height="3" rx="1" fill="rgba(255,255,255,0.28)" />
+          {/* Yellow Speed-Brick Lightning Bolt */}
+          <polygon
+            points="27,10 15,26 23,26 20,40 33,22 25,22"
+            fill="#F5CD2F"
+            stroke="#09111F"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div className="min-w-0 leading-none">
+          <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <span
+              className={`font-display font-black italic uppercase tracking-wider text-white drop-shadow-[0_2px_0_#09111F] ${
+                compact ? 'text-lg' : 'text-xl sm:text-2xl'
+              }`}
+            >
+              Stickman
+            </span>
+            <span
+              className={`font-display font-black italic uppercase tracking-wider text-[#F5CD2F] drop-shadow-[0_2px_0_#09111F] ${
+                compact ? 'text-lg' : 'text-xl sm:text-2xl'
+              }`}
+            >
+              Pro Combat
+            </span>
+          </div>
+          {!compact && (
+            <div className="text-[11px] font-num font-black tracking-wider uppercase text-amber-200 mt-0.5 whitespace-nowrap flex items-center gap-1.5">
+              <span className="bg-[#D01012] border border-[#F5CD2F] text-white px-1.5 py-0.5 rounded text-[9px] leading-none">
+                {LEGO_EVENT_SEASON_LABEL}
+              </span>
+              <span className="text-[#F5CD2F]">LEGO UNIVERSE</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (!isSummerWindActive()) {
     return (
       <div className={`flex items-center gap-2.5 select-none shrink-0 ${className}`}>

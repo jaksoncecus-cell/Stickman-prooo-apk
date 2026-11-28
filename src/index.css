@@ -364,7 +364,9 @@ input[type="range"].arcade-range::-moz-range-thumb {
   .combo-counter,
   .ctrl-btn,
   .sw-sun-card,
-  .sw-wave-cta {
+  .sw-wave-cta,
+  .lego-cta-brick,
+  .lego-brick-hover {
     transition: none !important;
   }
 }
@@ -573,3 +575,189 @@ input[type="range"].sw-range::-webkit-slider-thumb:hover {
   transform: scale(1.16);
 }
 
+/* Season 2 Chapter 1: LEGO Universe Plastic Brick & Studded Theme */
+.lego-baseplate {
+  background-color: #0b1628;
+  background-image:
+    radial-gradient(circle at 12px 12px, rgba(245, 205, 47, 0.14) 4.5px, rgba(0, 0, 0, 0.35) 5.5px, transparent 6.5px),
+    linear-gradient(180deg, rgba(0, 85, 191, 0.22) 0%, rgba(11, 22, 40, 0.92) 55%, rgba(208, 16, 18, 0.12) 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+.lego-stud-bar {
+  height: 11px;
+  background-image: radial-gradient(circle at 11px 6px, rgba(255, 255, 255, 0.38) 3.5px, rgba(0, 0, 0, 0.28) 4.5px, transparent 5px);
+  background-size: 22px 11px;
+}
+
+.lego-brick-card {
+  background: linear-gradient(165deg, #102a4c 0%, #0a1b33 100%);
+  border: 2px solid #f5cd2f;
+  box-shadow:
+    0 6px 0 #050d1a,
+    0 14px 28px rgba(0, 0, 0, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+.lego-brick-red {
+  background: linear-gradient(165deg, #e01b24 0%, #a50d12 100%);
+  border: 2px solid #fde047;
+  box-shadow:
+    0 5px 0 #66070a,
+    0 12px 24px rgba(208, 16, 18, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.38);
+}
+
+.lego-brick-blue {
+  background: linear-gradient(165deg, #0066db 0%, #004191 100%);
+  border: 2px solid #60a5fa;
+  box-shadow:
+    0 5px 0 #002352,
+    0 12px 24px rgba(0, 85, 191, 0.38),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34);
+}
+
+.lego-cta-brick {
+  background: linear-gradient(180deg, #ffe14d 0%, #f5cd2f 58%, #e2a800 100%);
+  color: #111827;
+  border: 2px solid #fef08a;
+  box-shadow:
+    0 5px 0 #9a6b00,
+    0 12px 24px rgba(245, 205, 47, 0.38),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.lego-cta-brick:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.lego-cta-brick:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #9a6b00,
+    0 6px 12px rgba(245, 205, 47, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+.lego-brick-yellow {
+  background: linear-gradient(180deg, #ffe14d 0%, #f5cd2f 65%, #e2a800 100%);
+  border: 2px solid #09111f;
+  color: #09111f;
+  box-shadow:
+    0 5px 0 #9a6b00,
+    0 12px 24px rgba(0, 0, 0, 0.42),
+    inset 0 2px 0 rgba(255, 255, 255, 0.72);
+}
+
+.lego-brick-green {
+  background: linear-gradient(165deg, #22c55e 0%, #15803d 100%);
+  border: 2px solid #bef264;
+  box-shadow:
+    0 5px 0 #0a421f,
+    0 12px 24px rgba(22, 163, 74, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34);
+}
+
+.lego-brick-dark {
+  background: linear-gradient(180deg, #132544 0%, #0b1628 100%);
+  border: 2px solid #1e3a6d;
+  box-shadow:
+    0 5px 0 #050a14,
+    0 12px 24px rgba(0, 0, 0, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14);
+}
+
+.lego-brick-hover {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, filter 0.14s ease;
+}
+
+.lego-brick-hover:hover {
+  transform: translateY(-2px);
+}
+
+.lego-stud-strip {
+  background-image: radial-gradient(circle at 9px 6px, rgba(255, 255, 255, 0.22) 3px, rgba(0, 0, 0, 0.32) 4px, transparent 4.8px);
+  background-size: 18px 12px;
+}
+
+@layer components {
+  .lego-ctrl-btn {
+    background: linear-gradient(180deg, #0066db 0%, #004191 100%) !important;
+    border: 2px solid #f5cd2f !important;
+    border-radius: 6px !important;
+    clip-path: none !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 0 #002352, 0 8px 16px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.35) !important;
+  }
+
+  .lego-ctrl-btn:active {
+    transform: translateY(2px) scale(0.95) !important;
+    box-shadow: 0 2px 0 #002352, inset 0 2px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+
+  .lego-action-btn {
+    background: linear-gradient(180deg, #e01b24 0%, #a50d12 100%) !important;
+    border: 2px solid #fde047 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 0 #66070a, 0 8px 16px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.35) !important;
+  }
+
+  .lego-dash-btn {
+    background: linear-gradient(180deg, #ffe14d 0%, #f5cd2f 65%, #d99b00 100%) !important;
+    border: 2px solid #09111f !important;
+    color: #09111f !important;
+    box-shadow: 0 4px 0 #8a5e00, 0 8px 16px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.72) !important;
+  }
+}
+
+input[type="range"].lego-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 24px;
+}
+
+input[type="range"].lego-range::-webkit-slider-runnable-track {
+  height: 9px;
+  background: #0b1628;
+  border: 2px solid #1e3a6d;
+  border-radius: 4px;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+input[type="range"].lego-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8.5px;
+  background: #f5cd2f;
+  border: 2px solid #09111f;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #9a6b00, inset 0 2px 0 rgba(255, 255, 255, 0.75);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].lego-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type="range"].lego-range::-moz-range-track {
+  height: 9px;
+  background: #0b1628;
+  border: 2px solid #1e3a6d;
+  border-radius: 4px;
+}
+
+input[type="range"].lego-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: #f5cd2f;
+  border: 2px solid #09111f;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #9a6b00;
+}

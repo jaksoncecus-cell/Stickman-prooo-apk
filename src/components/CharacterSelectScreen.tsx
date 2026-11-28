@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
+  Blocks,
   CheckCircle2,
   Coins,
   ExternalLink,
@@ -130,7 +131,12 @@ import {
   BEACHDUDE_SCALE,
   drawFullBeachDudeCanvas,
 } from '../game/beachDudeGraphics';
+import {
+  LEGOSPEED_SCALE,
+  drawFullLegoManSpeedCanvas,
+} from '../game/legoSpeedGraphics';
 import { isSummerWindActive, SUMMER_WIND_EVENT } from '../game/summerWindEvent';
+import { isLegoUniverseLive, LEGO_EVENT_SEASON_LABEL } from '../game/legoUniverseEvent';
 import { SummerWindBackdrop } from './SummerWindBackdrop';
 import { DopamineBurst } from './DopamineBurst';
 import { Dragon2SvgPreview } from './Dragon2SvgPreview';
@@ -319,6 +325,8 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           ? 'rgba(250, 204, 21, 0.64)'
           : selectedChar.id === 'gangster'
           ? 'rgba(245, 158, 11, 0.56)'
+          : selectedChar.id === 'legomanspeed'
+          ? 'rgba(245, 205, 47, 0.62)'
           : selectedChar.id === 'legoman3'
           ? 'rgba(250, 204, 21, 0.58)'
           : selectedChar.id === 'legoman2'
@@ -378,9 +386,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           : 'rgba(245, 158, 11, 0.3)';
       ctx.fillStyle = glowColor;
       ctx.beginPath();
-      const podiumShift = selectedChar.id === 'crag' ? 70 : selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' ? 76 : selectedChar.id === 'monkeyking2' ? 46 : selectedChar.id === 'elemental' ? 70 : selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' ? 70 : selectedChar.id === 'galaxyman' ? 72 : selectedChar.id === 'legoman' || selectedChar.id === 'legoman2' || selectedChar.id === 'legoman3' || selectedChar.id === 'gangster' ? 70 : selectedChar.id === 'titan' ? 68 : selectedChar.id === 'lightning2' || selectedChar.id === 'boxer' ? 64 : selectedChar.id === 'warrior2' ? 72 : selectedChar.id === 'warrior' || selectedChar.id === 'aimbot' || selectedChar.id === 'gungirl' || selectedChar.id === 'monkeyking' ? 66 : 58;
-      const podiumRx = selectedChar.id === 'crag' || selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' ? 84 : selectedChar.id === 'titan' || selectedChar.id === 'warrior2' ? 76 : selectedChar.id === 'galaxyman' ? 74 : selectedChar.id === 'elemental' || selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' || selectedChar.id === 'monkeyking2' ? 72 : selectedChar.id === 'lightning2' || selectedChar.id === 'boxer' ? 70 : selectedChar.id === 'legoman' || selectedChar.id === 'legoman2' || selectedChar.id === 'legoman3' || selectedChar.id === 'gangster' ? 68 : selectedChar.id === 'warrior' || selectedChar.id === 'aimbot' || selectedChar.id === 'gungirl' || selectedChar.id === 'monkeyking' ? 64 : 58;
-      ctx.ellipse(centerX, centerY + podiumShift, podiumRx, selectedChar.id === 'monkeyking2' ? 11 : (selectedChar.id === 'titan' || selectedChar.id === 'crag' || selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' || selectedChar.id === 'elemental' || selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' || selectedChar.id === 'warrior2') ? 18 : 15, 0, 0, Math.PI * 2);
+      const podiumShift = selectedChar.id === 'crag' ? 70 : selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' ? 76 : selectedChar.id === 'monkeyking2' ? 46 : selectedChar.id === 'elemental' ? 70 : selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' ? 70 : selectedChar.id === 'galaxyman' ? 72 : selectedChar.id === 'legoman' || selectedChar.id === 'legoman2' || selectedChar.id === 'legoman3' || selectedChar.id === 'legomanspeed' || selectedChar.id === 'gangster' ? 70 : selectedChar.id === 'titan' ? 68 : selectedChar.id === 'lightning2' || selectedChar.id === 'boxer' ? 64 : selectedChar.id === 'warrior2' ? 72 : selectedChar.id === 'warrior' || selectedChar.id === 'aimbot' || selectedChar.id === 'gungirl' || selectedChar.id === 'monkeyking' ? 66 : 58;
+      const podiumRx = selectedChar.id === 'crag' || selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' ? 84 : selectedChar.id === 'titan' || selectedChar.id === 'warrior2' ? 76 : selectedChar.id === 'galaxyman' ? 74 : selectedChar.id === 'elemental' || selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'legomanspeed' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' || selectedChar.id === 'monkeyking2' ? 72 : selectedChar.id === 'lightning2' || selectedChar.id === 'boxer' ? 70 : selectedChar.id === 'legoman' || selectedChar.id === 'legoman2' || selectedChar.id === 'legoman3' || selectedChar.id === 'gangster' ? 68 : selectedChar.id === 'warrior' || selectedChar.id === 'aimbot' || selectedChar.id === 'gungirl' || selectedChar.id === 'monkeyking' ? 64 : 58;
+      ctx.ellipse(centerX, centerY + podiumShift, podiumRx, selectedChar.id === 'monkeyking2' ? 11 : (selectedChar.id === 'titan' || selectedChar.id === 'crag' || selectedChar.id === 'tentacle' || selectedChar.id === 'tentacle2' || selectedChar.id === 'elemental' || selectedChar.id === 'nova' || selectedChar.id === 'waterboy' || selectedChar.id === 'beachdude' || selectedChar.id === 'legomanspeed' || selectedChar.id === 'naruto' || selectedChar.id === 'narutorage1' || selectedChar.id === 'narutokurama' || selectedChar.id === 'warrior2') ? 18 : 15, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (selectedCustomBuild) {
@@ -402,6 +410,58 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             rArm: previewState === 'attack' ? [85 + swing, -8] : previewState === 'uppercut' ? [142, -14] : [30, -86],
             lLeg: [-20, 15],
             rLeg: [24, 10],
+          },
+          false
+        );
+        ctx.restore();
+        animId = requestAnimationFrame(render);
+        return;
+      }
+
+      if (selectedChar.id === 'legomanspeed') {
+        const cycle = frame % 220;
+        const previewState =
+          cycle < 40
+            ? 'idle'
+            : cycle < 78
+            ? 'run'
+            : cycle < 102
+            ? 'punch_1'
+            : cycle < 126
+            ? 'punch_3'
+            : cycle < 152
+            ? 'punch_5'
+            : cycle < 180
+            ? 'uppercut'
+            : 'legospeed_ult1_cannon';
+        const stateFrame =
+          previewState === 'run'
+            ? cycle - 40
+            : previewState === 'punch_1'
+            ? cycle - 78
+            : previewState === 'punch_3'
+            ? cycle - 102
+            : previewState === 'punch_5'
+            ? cycle - 126
+            : previewState === 'uppercut'
+            ? cycle - 152
+            : previewState === 'legospeed_ult1_cannon'
+            ? cycle - 180
+            : frame;
+        ctx.save();
+        ctx.translate(centerX, centerY + 68);
+        ctx.scale(0.86 * LEGOSPEED_SCALE, 0.86 * LEGOSPEED_SCALE);
+        drawFullLegoManSpeedCanvas(
+          ctx,
+          stateFrame,
+          previewState,
+          {
+            head: 0,
+            body: 0,
+            lArm: [0, 0],
+            rArm: [0, 0],
+            lLeg: [0, 0],
+            rLeg: [0, 0],
           },
           false
         );
@@ -2693,23 +2753,35 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
     );
   }
 
+  const isLegoLive = isLegoUniverseLive();
+
   return (
     <div
-      className={`relative w-full h-full bg-[#041c2e] text-slate-50 flex flex-col overflow-y-auto overflow-x-hidden ${
+      className={`relative w-full h-full ${isLegoLive ? 'lego-baseplate' : 'bg-[#041c2e]'} text-slate-50 flex flex-col overflow-y-auto overflow-x-hidden ${
         isNarrowSafeArea ? '' : 'lg:overflow-hidden'
       } select-none box-border`}
       style={rightDeadZonePx > 0 ? { paddingRight: `${rightDeadZonePx}px` } : undefined}
     >
       <SummerWindBackdrop variant="roster" />
 
-      {/* Top Coastal Roster Header */}
-      <header className="px-3 sm:px-6 py-2.5 border-b border-cyan-300/25 bg-[#052339]/95 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+      {/* Top Roster Header */}
+      <header
+        className={`px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0 ${
+          isLegoLive
+            ? 'bg-[#0B1628]/95 border-b-2 border-[#09111F] shadow-[0_4px_0_#09111F]'
+            : 'border-b border-cyan-300/25 bg-[#052339]/95'
+        }`}
+      >
         <div className="flex items-center gap-2 sm:gap-3">
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             type="button"
-            className="px-3 py-1.5 rounded-xl bg-[#041d30] border border-cyan-300/35 hover:bg-cyan-950 text-cyan-100 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5"
+            className={`px-3 py-1.5 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5 ${
+              isLegoLive
+                ? 'rounded-lg lego-brick-dark text-white hover:border-[#F5CD2F]'
+                : 'rounded-xl bg-[#041d30] border border-cyan-300/35 hover:bg-cyan-950 text-cyan-100'
+            }`}
             onClick={onBack}
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -2717,7 +2789,11 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           </motion.button>
           <button
             type="button"
-            className="p-2 rounded-xl bg-[#041d30] border border-cyan-300/35 hover:bg-cyan-950 text-cyan-200 hover:text-amber-300 cursor-pointer transition-colors"
+            className={`p-2 cursor-pointer transition-colors ${
+              isLegoLive
+                ? 'rounded-lg lego-brick-dark text-amber-200 hover:text-[#F5CD2F]'
+                : 'rounded-xl bg-[#041d30] border border-cyan-300/35 hover:bg-cyan-950 text-cyan-200 hover:text-amber-300'
+            }`}
             onClick={onOpenSettings}
             title="Open Settings"
             aria-label="Open Settings"
@@ -2729,7 +2805,11 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
               href={typeof window !== 'undefined' ? window.location.href : '#'}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1.5 rounded-xl border border-cyan-400/40 bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-200 font-num font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors"
+              className={`px-2.5 py-1.5 font-num font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors ${
+                isLegoLive
+                  ? 'rounded-lg lego-brick-blue text-white'
+                  : 'rounded-xl border border-cyan-400/40 bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-200'
+              }`}
               title="Open directly in a new tab for native Chrome fullscreen"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -2739,10 +2819,16 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           {onToggleFullscreen && (
             <button
               type="button"
-              className={`px-2.5 py-1.5 rounded-xl border font-num font-bold text-xs cursor-pointer transition-colors flex items-center gap-1 ${
-                isFullscreen
-                  ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100'
-                  : 'bg-[#041d30] border-cyan-300/35 hover:bg-cyan-950 text-cyan-100'
+              className={`px-2.5 py-1.5 font-num font-bold text-xs cursor-pointer transition-colors flex items-center gap-1 ${
+                isLegoLive
+                  ? isFullscreen
+                    ? 'rounded-lg lego-brick-yellow text-slate-950'
+                    : 'rounded-lg lego-brick-dark text-slate-100'
+                  : `rounded-xl border ${
+                      isFullscreen
+                        ? 'bg-cyan-500/25 border-cyan-300 text-cyan-100'
+                        : 'bg-[#041d30] border-cyan-300/35 hover:bg-cyan-950 text-cyan-100'
+                    }`
               }`}
               onClick={onToggleFullscreen}
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
@@ -2753,18 +2839,18 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             </button>
           )}
           <div className="pl-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest text-amber-300 leading-none mb-0.5">
-              <Sun className="w-3 h-3" />
-              <span>{SUMMER_WIND_EVENT.seasonLabel}</span>
+            <div className="flex items-center gap-1.5 text-[10px] font-num font-black uppercase tracking-widest text-[#F5CD2F] leading-none mb-0.5">
+              {isLegoLive ? <Blocks className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
+              <span>{isLegoLive ? LEGO_EVENT_SEASON_LABEL : SUMMER_WIND_EVENT.seasonLabel}</span>
             </div>
             <h1 className="font-display font-black italic text-lg sm:text-2xl tracking-wider text-white uppercase leading-none">
               SELECT FIGHTER
             </h1>
-            <p className="text-[10px] sm:text-[11px] font-num text-cyan-200/85 leading-tight mt-0.5">
+            <p className={`text-[10px] sm:text-[11px] font-num leading-tight mt-0.5 ${isLegoLive ? 'text-amber-100/85' : 'text-cyan-200/85'}`}>
               {matchType === 'ranked' && (
                 <span>
                   Ranked vs <strong className="text-white">{opponentName}</strong> ({opponentRank || 'Challenger'}) · Stage:{' '}
-                  <strong className="text-amber-300">{ARENA_MAPS[selectedMapId].name}</strong>
+                  <strong className="text-[#F5CD2F]">{ARENA_MAPS[selectedMapId].name}</strong>
                 </span>
               )}
               {matchType === 'quick' && (
@@ -2789,21 +2875,31 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           {matchType === 'training' && onTrainingMapChange && (
-            <div className="flex items-center gap-1 bg-[#041d30] border border-cyan-300/35 p-1 rounded-xl">
+            <div
+              className={`flex items-center gap-1 p-1 ${
+                isLegoLive
+                  ? 'bg-[#09111F] border-2 border-[#1e3a6d] rounded-lg'
+                  : 'bg-[#041d30] border border-cyan-300/35 rounded-xl'
+              }`}
+            >
               {ARENA_MAP_LIST.map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   data-testid={`select-training-map-${m.id}`}
                   onClick={() => onTrainingMapChange(m.id)}
-                  className={`px-2.5 py-1 rounded-lg font-num font-bold text-[10px] sm:text-[11px] cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 font-num font-bold text-[10px] sm:text-[11px] cursor-pointer transition-colors whitespace-nowrap ${
+                    isLegoLive ? 'rounded-md' : 'rounded-lg'
+                  } ${
                     selectedMapId === m.id
-                      ? m.id === 'miyagi_dojo'
-                        ? 'bg-emerald-300 text-slate-950'
+                      ? m.id === 'lego_world'
+                        ? 'bg-[#F5CD2F] text-[#09111F] font-black border border-[#09111F]'
+                        : m.id === 'miyagi_dojo'
+                        ? 'bg-emerald-400 text-slate-950'
                         : m.id === 'frozen_tundra'
-                        ? 'bg-sky-300 text-slate-950'
+                        ? 'bg-sky-400 text-slate-950'
                         : 'bg-amber-300 text-slate-950'
-                      : 'text-cyan-100/80 hover:text-white'
+                      : 'text-slate-200 hover:text-white'
                   }`}
                 >
                   {m.shortName}
@@ -2819,7 +2915,11 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                 soundFx.playUiClick();
                 onOpenBuilder();
               }}
-              className="px-3 py-1.5 rounded-xl bg-purple-950/90 hover:bg-purple-800 border border-purple-300/60 text-purple-100 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5"
+              className={`px-3 py-1.5 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5 ${
+                isLegoLive
+                  ? 'rounded-lg bg-[#6b21a8] hover:bg-[#7e22ce] border-2 border-[#09111F] shadow-[0_3px_0_#3b0764] text-purple-100'
+                  : 'rounded-xl bg-purple-950/90 hover:bg-purple-800 border border-purple-300/60 text-purple-100'
+              }`}
             >
               <Wand2 className="w-3.5 h-3.5" />
               <span>BUILD FIGHTER</span>
@@ -2830,15 +2930,25 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             whileTap={{ scale: 0.96 }}
             type="button"
             onClick={handlePickRandom}
-            className="px-3 py-1.5 rounded-xl bg-[#041d30] hover:bg-cyan-950 border border-cyan-300/40 text-cyan-200 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5"
+            className={`px-3 py-1.5 font-display font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors flex items-center gap-1.5 ${
+              isLegoLive
+                ? 'rounded-lg lego-brick-blue text-white'
+                : 'rounded-xl bg-[#041d30] hover:bg-cyan-950 border border-cyan-300/40 text-cyan-200'
+            }`}
             title="Pick a random unlocked fighter"
           >
             <Shuffle className="w-3.5 h-3.5" />
             <span>RANDOM</span>
           </motion.button>
-          <div className="flex items-center gap-1.5 bg-[#041d30] border border-amber-300/55 rounded-xl px-3 py-1.5 shadow-[0_0_16px_rgba(251,191,36,0.2)]">
-            <Coins className="w-3.5 h-3.5 text-amber-300" />
-            <span className="text-xs sm:text-sm font-black font-num text-amber-100 tabular-nums">
+          <div
+            className={`flex items-center gap-1.5 px-3 py-1.5 ${
+              isLegoLive
+                ? 'lego-brick-yellow rounded-lg text-slate-950'
+                : 'bg-[#041d30] border border-amber-300/55 rounded-xl shadow-[0_0_16px_rgba(251,191,36,0.2)]'
+            }`}
+          >
+            <Coins className={`w-3.5 h-3.5 ${isLegoLive ? 'text-slate-950' : 'text-amber-300'}`} />
+            <span className={`text-xs sm:text-sm font-black font-num tabular-nums ${isLegoLive ? 'text-slate-950' : 'text-amber-100'}`}>
               {currentCoins.toLocaleString()}
             </span>
           </div>
@@ -2846,7 +2956,13 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
       </header>
 
       {/* Category Tabs & Fighter Search */}
-      <div className="bg-[#041d30]/90 border-b border-cyan-300/20 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 z-10 shrink-0">
+      <div
+        className={`px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 z-10 shrink-0 ${
+          isLegoLive
+            ? 'bg-[#0E1E38]/95 border-b-2 border-[#09111F]'
+            : 'bg-[#041d30]/90 border-b border-cyan-300/20'
+        }`}
+      >
         <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none w-full sm:w-auto">
           {CATEGORIES.map((tab) => {
             const isActive = activeCategory === tab.id;
@@ -2857,18 +2973,22 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                 type="button"
                 onClick={() => setActiveCategory(tab.id)}
                 className={`relative px-3 py-1.5 text-[11px] sm:text-xs font-display font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                  isActive ? 'text-slate-950' : 'text-cyan-100/75 hover:text-white'
+                  isActive ? 'text-slate-950' : isLegoLive ? 'text-slate-200 hover:text-white' : 'text-cyan-100/75 hover:text-white'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="roster-category-active-sw"
                     transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-cyan-300 via-amber-300 to-rose-300"
+                    className={`absolute inset-0 ${
+                      isLegoLive
+                        ? 'rounded-lg bg-[#F5CD2F] border-2 border-[#09111F] shadow-[0_2px_0_#9b7a00]'
+                        : 'rounded-xl bg-gradient-to-r from-cyan-300 via-amber-300 to-rose-300'
+                    }`}
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
-                <span className={`relative z-10 text-[10px] font-num ${isActive ? 'text-slate-900 font-black' : 'text-cyan-300/60'}`}>
+                <span className={`relative z-10 text-[10px] font-num ${isActive ? 'text-slate-900 font-black' : isLegoLive ? 'text-slate-400' : 'text-cyan-300/60'}`}>
                   {count}
                 </span>
               </button>
@@ -2877,20 +2997,24 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-cyan-300/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className={`w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${isLegoLive ? 'text-amber-300' : 'text-cyan-300/70'}`} />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search fighter or style..."
             aria-label="Search fighters"
-            className="w-full bg-[#031726]/90 border border-cyan-300/30 focus:border-amber-300 rounded-xl pl-8 pr-7 py-1.5 text-xs font-num text-white placeholder:text-cyan-200/45 outline-none transition-colors"
+            className={`w-full pl-8 pr-7 py-1.5 text-xs font-num text-white outline-none transition-colors ${
+              isLegoLive
+                ? 'bg-[#09111F] border-2 border-[#1e3a6d] focus:border-[#F5CD2F] rounded-lg placeholder:text-slate-400'
+                : 'bg-[#031726]/90 border border-cyan-300/30 focus:border-amber-300 rounded-xl placeholder:text-cyan-200/45'
+            }`}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-cyan-200 hover:text-white cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-200 hover:text-white cursor-pointer"
               aria-label="Clear search"
             >
               <X className="w-3.5 h-3.5" />
@@ -2899,7 +3023,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
         </div>
       </div>
 
-      {/* Main Split Coastal Boardwalk Stage */}
+      {/* Main Split Roster Stage */}
       <div
         className={`relative z-10 flex-1 max-w-[1400px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 ${
           isNarrowSafeArea ? '' : 'lg:grid-cols-12 lg:min-h-0'
@@ -2908,17 +3032,17 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
         {/* Left Column: Roster Grid */}
         <div className={`${isNarrowSafeArea ? '' : 'lg:col-span-6 lg:min-h-0'} flex flex-col gap-2`}>
           <div className="flex items-center justify-between px-0.5 shrink-0">
-            <h2 className="font-display font-bold text-sm tracking-widest text-cyan-100 uppercase flex items-center gap-2">
-              <Waves className="w-3.5 h-3.5 text-cyan-300" />
+            <h2 className="font-display font-bold text-sm tracking-widest text-white uppercase flex items-center gap-2">
+              {isLegoLive ? <Blocks className="w-3.5 h-3.5 text-[#F5CD2F]" /> : <Waves className="w-3.5 h-3.5 text-cyan-300" />}
               <span>FIGHTER ROSTER ({filteredList.length}/{CHARACTER_LIST.length})</span>
             </h2>
-            <span className="text-[10px] font-num text-amber-200/85 uppercase tracking-wider">
-              SUMMER WIND · CH. 1
+            <span className="text-[10px] font-num font-bold text-[#F5CD2F] uppercase tracking-wider">
+              {isLegoLive ? 'SEASON 2 · LEGO UNIVERSE' : 'SUMMER WIND · CH. 1'}
             </span>
           </div>
 
           {customBuilds.length > 0 && (
-            <div className="rounded-xl border border-purple-300/45 bg-purple-950/30 p-2 shrink-0">
+            <div className="rounded-xl border-2 border-purple-400/55 bg-purple-950/35 p-2 shrink-0">
               <div className="flex items-center justify-between text-[10px] font-num font-black uppercase tracking-wider text-purple-200 mb-1.5 px-1">
                 <span>MY CUSTOM FIGHTERS ({customBuilds.length})</span>
                 {onOpenBuilder && (
@@ -2943,10 +3067,10 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                         soundFx.playUiClick();
                         setSelectedId(cb.id);
                       }}
-                      className={`text-left p-2 rounded-xl border transition-colors cursor-pointer ${
+                      className={`text-left p-2 rounded-lg border-2 transition-colors cursor-pointer ${
                         active
-                          ? 'bg-purple-900/80 border-white shadow-md'
-                          : 'bg-[#042034]/95 border-purple-300/40 hover:border-purple-200'
+                          ? 'bg-purple-900/85 border-white shadow-md'
+                          : 'bg-[#0B1628]/95 border-purple-400/40 hover:border-purple-200'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -2968,8 +3092,8 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           )}
 
           {filteredList.length === 0 ? (
-            <div className="flex-1 rounded-2xl border border-dashed border-cyan-300/35 bg-[#041d30]/75 p-8 flex flex-col items-center justify-center text-center gap-3">
-              <p className="text-sm font-display font-bold uppercase tracking-wide text-cyan-100">
+            <div className="flex-1 rounded-xl border-2 border-dashed border-[#1e3a6d] bg-[#0B1628]/85 p-8 flex flex-col items-center justify-center text-center gap-3">
+              <p className="text-sm font-display font-bold uppercase tracking-wide text-slate-100">
                 No fighters match &ldquo;{searchQuery}&rdquo;
               </p>
               <button
@@ -2978,7 +3102,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   setSearchQuery('');
                   setActiveCategory('all');
                 }}
-                className="px-4 py-2 rounded-xl sw-wave-cta font-display font-black text-xs uppercase tracking-wider cursor-pointer"
+                className={`px-4 py-2 rounded-lg font-display font-black text-xs uppercase tracking-wider cursor-pointer ${
+                  isLegoLive ? 'lego-cta-brick' : 'sw-wave-cta'
+                }`}
               >
                 <span>SHOW ALL FIGHTERS</span>
               </button>
@@ -2989,6 +3115,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                 const isSelected = char.id === selectedId;
                 const isUnlocked = unlockedList.includes(char.id) || char.isFree;
                 const canAfford = !isUnlocked && currentCoins >= char.price;
+                const isLegoSpeedFighter = char.id === 'legomanspeed';
                 const isBeachEventFighter = char.id === 'beachdude';
                 const theme = getFighterTheme(char);
                 const trialsLeft = isTrainingMode ? getRemainingTrainingTrials(char.id, trainingTrialsUsed) : 0;
@@ -3006,13 +3133,23 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                     whileTap={{ scale: 0.97 }}
                     transition={{ duration: 0.14 }}
                     aria-label={`${char.name} - ${char.title}`}
-                    className={`group text-left p-2.5 rounded-xl border transition-colors cursor-pointer relative flex flex-col justify-between gap-1.5 ${
+                    className={`group text-left p-2.5 border-2 transition-colors cursor-pointer relative flex flex-col justify-between gap-1.5 ${
+                      isLegoLive ? 'rounded-lg' : 'rounded-xl'
+                    } ${
                       isSelected
-                        ? 'bg-[#08385a]'
+                        ? isLegoLive
+                          ? 'bg-[#122647] shadow-[0_4px_0_#09111F]'
+                          : 'bg-[#08385a]'
+                        : isLegoSpeedFighter
+                        ? 'border-[#F5CD2F] bg-gradient-to-br from-[#2a120a] via-[#17284a] to-[#0B1628] shadow-[0_3px_0_#09111F] hover:border-yellow-200'
                         : isBeachEventFighter
                         ? 'border-amber-300/80 bg-gradient-to-br from-cyan-950/95 via-[#073452]/95 to-amber-950/55 hover:border-amber-200'
                         : canAfford
-                        ? 'border-emerald-300/60 bg-[#052940]/90 hover:bg-[#073652] hover:border-emerald-200'
+                        ? isLegoLive
+                          ? 'border-emerald-400 bg-[#0d2a24] shadow-[0_3px_0_#09111F] hover:border-emerald-300'
+                          : 'border-emerald-300/60 bg-[#052940]/90 hover:bg-[#073652] hover:border-emerald-200'
+                        : isLegoLive
+                        ? 'border-[#1e3a6d] bg-[#0B1628]/95 shadow-[0_3px_0_#09111F] hover:bg-[#11223d] hover:border-[#3b82f6]'
                         : 'border-cyan-300/20 bg-[#042034]/90 hover:bg-[#062d48] hover:border-cyan-300/50'
                     }`}
                     style={
@@ -3026,7 +3163,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   >
                     <div className="flex items-start justify-between gap-1.5 shrink-0">
                       <div
-                        className="w-7 h-7 rounded-lg border flex items-center justify-center font-display font-black italic text-[11px] shrink-0"
+                        className="w-7 h-7 rounded-md border-2 flex items-center justify-center font-display font-black italic text-[11px] shrink-0"
                         style={{
                           borderColor: theme.primary,
                           backgroundColor: `${theme.primary}25`,
@@ -3043,7 +3180,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                           </span>
                         ) : isTrainingMode ? (
                           trialsLeft > 0 ? (
-                            <span className="text-[9px] font-num font-black px-1.5 py-0.5 rounded bg-cyan-300 text-slate-950 uppercase tracking-wide">
+                            <span className="text-[9px] font-num font-black px-1.5 py-0.5 rounded bg-[#F5CD2F] text-slate-950 uppercase tracking-wide">
                               TRY {trialsLeft}/{MAX_TRAINING_TRIALS}
                             </span>
                           ) : (
@@ -3052,7 +3189,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                             </span>
                           )
                         ) : (
-                          <span className={`text-[9px] font-num font-black px-1.5 py-0.5 rounded uppercase tracking-wide tabular-nums whitespace-nowrap shrink-0 ${canAfford ? 'bg-emerald-300 text-slate-950' : 'bg-amber-300 text-slate-950'}`}>
+                          <span className={`text-[9px] font-num font-black px-1.5 py-0.5 rounded uppercase tracking-wide tabular-nums whitespace-nowrap shrink-0 ${canAfford ? 'bg-emerald-300 text-slate-950' : 'bg-[#F5CD2F] text-slate-950'}`}>
                             {canAfford ? 'UNLOCK!' : `${char.price.toLocaleString()}C`}
                           </span>
                         )
@@ -3063,11 +3200,11 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                         </span>
                       ) : isTrainingMode ? (
                         trialsLeft > 0 ? (
-                          <span className="text-[9px] font-num font-bold text-cyan-200">
+                          <span className="text-[9px] font-num font-bold text-[#F5CD2F]">
                             TRY {trialsLeft}/{MAX_TRAINING_TRIALS}
                           </span>
                         ) : (
-                          <span className="text-[9px] font-num font-bold text-cyan-200/50">
+                          <span className="text-[9px] font-num font-bold text-slate-400">
                             0/{MAX_TRAINING_TRIALS} USED
                           </span>
                         )
@@ -3077,7 +3214,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                           <span>NOW!</span>
                         </span>
                       ) : (
-                        <span className="text-[9px] font-num font-bold flex items-center gap-0.5 text-cyan-200/80 tabular-nums whitespace-nowrap shrink-0">
+                        <span className="text-[9px] font-num font-bold flex items-center gap-0.5 text-slate-300 tabular-nums whitespace-nowrap shrink-0">
                           <Lock className="w-2.5 h-2.5 opacity-80 shrink-0" />
                           {char.price.toLocaleString()}C
                         </span>
@@ -3087,25 +3224,30 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                     <div className="shrink-0">
                       <div className="font-display font-black text-[15px] uppercase tracking-wide text-white leading-tight truncate flex items-center gap-1">
                         <span className="truncate">{char.name}</span>
-                        {isBeachEventFighter && (
+                        {isLegoSpeedFighter && (
+                          <span className="text-[8px] font-num font-black px-1 py-0.5 rounded bg-[#D01012] border border-[#F5CD2F] text-[#F5CD2F] shrink-0">
+                            NEW · S2
+                          </span>
+                        )}
+                        {!isLegoSpeedFighter && isBeachEventFighter && (
                           <span className="text-[8px] font-num font-black px-1 py-0.5 rounded bg-amber-300 text-slate-950 shrink-0">
                             EVENT
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] font-body text-cyan-100/75 leading-tight truncate mt-0.5">
+                      <div className="text-[10px] font-body text-slate-300 leading-tight truncate mt-0.5">
                         {char.title}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-1 pt-1 border-t border-cyan-300/15 text-[9px] font-num shrink-0">
+                    <div className={`flex items-center justify-between gap-1 pt-1 border-t text-[9px] font-num shrink-0 ${isLegoLive ? 'border-[#1e3a6d]' : 'border-cyan-300/15'}`}>
                       <span
                         className="font-bold truncate uppercase"
-                        style={{ color: isSelected ? theme.primary : '#a5f3fc' }}
+                        style={{ color: isSelected ? theme.primary : isLegoLive ? '#cbd5e1' : '#a5f3fc' }}
                       >
                         {theme.badgeText || `${char.comboCount}-HIT`}
                       </span>
-                      <span className="text-cyan-200/70 shrink-0 tabular-nums">SPD {char.speed}</span>
+                      <span className="text-slate-400 shrink-0 tabular-nums">SPD {char.speed}</span>
                     </div>
                   </motion.button>
                 );
@@ -3114,19 +3256,25 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           )}
         </div>
 
-        {/* Right Column: Spotlight Coastal Pavilion & Action Lock-In */}
+        {/* Right Column: Spotlight Brick Showcase & Action Lock-In */}
         <div
           className={`${
             isNarrowSafeArea ? '' : 'lg:col-span-6 lg:min-h-0 lg:overflow-hidden'
-          } flex flex-col justify-between gap-3 sw-ocean-glass rounded-2xl p-3.5 sm:p-4 relative`}
+          } flex flex-col justify-between gap-3 ${
+            isLegoLive ? 'lego-brick-card rounded-xl' : 'sw-ocean-glass rounded-2xl'
+          } p-3.5 sm:p-4 relative overflow-hidden`}
           style={{
             borderTopColor: `${selectedTheme.primary}aa`,
           }}
         >
+          {isLegoLive && (
+            <div className="lego-stud-bar bg-[#F5CD2F] border-b-2 border-[#09111F] -mx-3.5 -mt-3.5 sm:-mx-4 sm:-mt-4 mb-1 shrink-0" />
+          )}
+
           <DopamineBurst
             triggerKey={unlockBurstKey}
             label={`${selectedChar.name.toUpperCase()} UNLOCKED!`}
-            sublabel="SUMMER WIND CHAMPION READY"
+            sublabel={isLegoLive ? 'LEGO UNIVERSE CHAMPION READY' : 'SUMMER WIND CHAMPION READY'}
             particleCount={28}
             radius={150}
             accent="gold"
@@ -3138,9 +3286,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
               <div
                 className={`${
                   isNarrowSafeArea ? '' : 'sm:col-span-5'
-                } rounded-2xl border border-cyan-300/35 flex flex-col items-center justify-center p-2 relative overflow-hidden min-h-[168px]`}
+                } ${isLegoLive ? 'rounded-xl border-2 border-[#09111F]' : 'rounded-2xl border border-cyan-300/35'} flex flex-col items-center justify-center p-2 relative overflow-hidden min-h-[168px]`}
                 style={{
-                  background: `radial-gradient(circle at 50% 62%, ${selectedTheme.glow}, #041d30 74%)`,
+                  background: `radial-gradient(circle at 50% 62%, ${selectedTheme.glow}, ${isLegoLive ? '#09111F' : '#041d30'} 74%)`,
                 }}
               >
                 <div className="relative z-10 w-full flex flex-col items-center">
@@ -3154,7 +3302,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                       className="w-full h-auto max-w-[162px]"
                     />
                   )}
-                  <div className="text-[10px] font-num text-cyan-100 text-center pb-0.5 px-1 leading-tight">
+                  <div className="text-[10px] font-num text-amber-100 text-center pb-0.5 px-1 leading-tight">
                     {getStanceCaption(selectedChar)}
                   </div>
                   {selectedChar.id === 'galaxyman' && (
@@ -3173,7 +3321,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                                 ? skinId === 'crimson_eclipse'
                                   ? 'bg-rose-500/40 border-rose-300 text-rose-100'
                                   : 'bg-cyan-500/35 border-cyan-300 text-cyan-100'
-                                : 'bg-[#041d30]/90 border-cyan-300/30 text-cyan-200 hover:text-white'
+                                : 'bg-[#0B1628]/90 border-slate-600 text-slate-300 hover:text-white'
                             }`}
                           >
                             {pal.name}
@@ -3196,12 +3344,12 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                       {selectedChar.name}
                     </h3>
                   </div>
-                  <span className="text-[10px] font-num uppercase text-cyan-200 shrink-0 font-bold">
+                  <span className="text-[10px] font-num uppercase text-[#F5CD2F] shrink-0 font-bold">
                     {selectedChar.category} · {selectedChar.comboCount}-HIT
                   </span>
                 </div>
 
-                <p className="text-xs font-body text-cyan-50/90 leading-relaxed line-clamp-3">
+                <p className="text-xs font-body text-slate-200 leading-relaxed line-clamp-3">
                   {selectedChar.tagline}
                 </p>
 
@@ -3209,20 +3357,20 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   {[
                     { label: 'SPEED', val: selectedChar.stats.speed, color: selectedTheme.primary },
                     { label: 'COMBO FLOW', val: selectedChar.stats.combos, color: selectedChar.accentColor },
-                    { label: 'POWER & KNOCKBACK', val: selectedChar.stats.power, color: '#fb7185' },
+                    { label: 'POWER & KNOCKBACK', val: selectedChar.stats.power, color: '#ef4444' },
                   ].map((stat) => (
                     <div key={stat.label}>
-                      <div className="flex justify-between text-cyan-200/85 mb-0.5">
+                      <div className="flex justify-between text-slate-300 mb-0.5">
                         <span>{stat.label}</span>
                         <span className="font-bold text-white">{stat.val}/10</span>
                       </div>
-                      <div className="w-full bg-[#021422] border border-cyan-300/25 rounded-full h-2 overflow-hidden">
+                      <div className={`w-full h-2 overflow-hidden ${isLegoLive ? 'bg-[#09111F] border border-[#1e3a6d] rounded-sm' : 'bg-[#021422] border border-cyan-300/25 rounded-full'}`}>
                         <motion.div
                           key={`${selectedChar.id}-${stat.label}`}
                           initial={{ width: 0 }}
                           animate={{ width: `${stat.val * 10}%` }}
                           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                          className="h-full rounded-full"
+                          className={`h-full ${isLegoLive ? 'rounded-sm' : 'rounded-full'}`}
                           style={{ backgroundColor: stat.color }}
                         />
                       </div>
@@ -3233,9 +3381,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             </div>
 
             {/* Ultimate Arts Grid */}
-            <div className="border-t border-cyan-300/20 pt-3 space-y-2">
-              <h4 className="font-display font-bold text-sm tracking-widest text-amber-300 uppercase flex items-center gap-1.5">
-                <Zap className="w-3.5 h-3.5 text-amber-300" />
+            <div className={`border-t pt-3 space-y-2 ${isLegoLive ? 'border-[#1e3a6d]' : 'border-cyan-300/20'}`}>
+              <h4 className="font-display font-bold text-sm tracking-widest text-[#F5CD2F] uppercase flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-[#F5CD2F]" />
                 <span>
                   {selectedChar.id === 'elemental'
                     ? 'ALL-CUTSCENE ULTIMATES (C/V: 100% METER · B: 18S COOLDOWN)'
@@ -3257,10 +3405,12 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                 {showcaseUltimates.map((ult, idx) => (
                   <div
                     key={ult.key}
-                    className={`p-2.5 rounded-xl bg-[#041d30]/90 border flex flex-col justify-between ${
+                    className={`p-2.5 flex flex-col justify-between ${
+                      isLegoLive ? 'rounded-lg bg-[#09111F]/95 border-2' : 'rounded-xl bg-[#041d30]/90 border'
+                    } ${
                       selectedChar.ultimates.ult5 && !selectedChar.ultimates.ult6 && idx === 4 ? 'sm:col-span-2' : ''
                     }`}
-                    style={{ borderColor: `${ult.color}55` }}
+                    style={{ borderColor: `${ult.color}66` }}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1 gap-1.5">
@@ -3278,7 +3428,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                           {ult.key}
                         </span>
                       </div>
-                      <p className="text-[11px] font-body text-cyan-100/85 leading-snug">
+                      <p className="text-[11px] font-body text-slate-200 leading-snug">
                         {ult.data.description}
                       </p>
                     </div>
@@ -3294,7 +3444,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
           </div>
 
           {/* Bottom Lock-In / Unlock / Training Trial Bar */}
-          <div className="pt-2 border-t border-cyan-300/20 space-y-2 shrink-0">
+          <div className={`pt-2 border-t space-y-2 shrink-0 ${isLegoLive ? 'border-[#1e3a6d]' : 'border-cyan-300/20'}`}>
             <AnimatePresence>
               {unlockSuccessNotice && (
                 <motion.div
@@ -3302,9 +3452,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   initial={{ opacity: 0, scale: 0.96, y: 4 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-500/30 via-cyan-500/30 to-amber-500/30 border border-emerald-300 text-emerald-100 text-xs font-display font-black tracking-wider uppercase text-center flex items-center justify-center gap-2 shadow-lg"
+                  className="px-3 py-2 rounded-lg bg-emerald-950/90 border-2 border-emerald-300 text-emerald-100 text-xs font-display font-black tracking-wider uppercase text-center flex items-center justify-center gap-2 shadow-lg"
                 >
-                  <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                  <Sparkles className="w-4 h-4 text-[#F5CD2F] shrink-0" />
                   <span>{unlockSuccessNotice}</span>
                   <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
                 </motion.div>
@@ -3314,7 +3464,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="px-3 py-2 rounded-xl bg-rose-950/85 border border-rose-400/60 text-rose-100 text-xs font-num text-center"
+                  className="px-3 py-2 rounded-lg bg-rose-950/90 border-2 border-rose-400/70 text-rose-100 text-xs font-num text-center"
                 >
                   {unlockNotice}
                 </motion.div>
@@ -3324,11 +3474,13 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             {isSelectedUnlocked ? (
               <button
                 type="button"
-                className="w-full py-3 rounded-xl font-display font-black italic text-lg sm:text-xl tracking-wider uppercase transition-transform hover:scale-[1.015] active:scale-[0.985] shadow-xl cursor-pointer flex items-center justify-center gap-2"
+                className={`w-full py-3 font-display font-black italic text-lg sm:text-xl tracking-wider uppercase transition-transform hover:scale-[1.015] active:scale-[0.985] shadow-xl cursor-pointer flex items-center justify-center gap-2 ${
+                  isLegoLive ? 'rounded-lg border-2 border-[#09111F]' : 'rounded-xl'
+                }`}
                 style={{
                   background: `linear-gradient(135deg, ${selectedTheme.primary}, ${selectedTheme.secondary})`,
                   color: selectedTheme.textOnPrimary,
-                  boxShadow: `0 12px 28px -8px ${selectedTheme.glow}`,
+                  boxShadow: isLegoLive ? '0 4px 0 #09111F' : `0 12px 28px -8px ${selectedTheme.glow}`,
                 }}
                 onClick={() => onConfirm(selectedId)}
               >
@@ -3341,7 +3493,11 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                   <button
                     type="button"
                     data-testid="btn-training-trial"
-                    className="flex-1 py-3 rounded-xl font-display font-black text-sm sm:text-base tracking-wider uppercase transition-transform hover:scale-[1.015] active:scale-[0.985] shadow-xl cursor-pointer flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950"
+                    className={`flex-1 py-3 font-display font-black text-sm sm:text-base tracking-wider uppercase transition-transform hover:scale-[1.015] active:scale-[0.985] shadow-xl cursor-pointer flex items-center justify-center gap-2 ${
+                      isLegoLive
+                        ? 'rounded-lg lego-brick-blue text-white'
+                        : 'rounded-xl bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950'
+                    }`}
                     onClick={() => handleStartTrainingTrial(selectedChar)}
                   >
                     <span>
@@ -3353,7 +3509,7 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                     type="button"
                     disabled
                     data-testid="btn-training-trial-exhausted"
-                    className="flex-1 py-3 rounded-xl font-display font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 bg-[#041d30] border border-rose-400/50 text-rose-200/80 cursor-not-allowed opacity-80"
+                    className="flex-1 py-3 rounded-lg font-display font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 bg-[#09111F] border-2 border-rose-400/50 text-rose-200/80 cursor-not-allowed opacity-80"
                   >
                     <span>
                       TRAINING TRIALS USED (0/{MAX_TRAINING_TRIALS})
@@ -3362,7 +3518,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
                 )}
                 <button
                   type="button"
-                  className="sm:w-auto px-5 py-3 rounded-xl sw-wave-cta font-display font-black text-sm sm:text-base tracking-wider uppercase cursor-pointer flex items-center justify-center gap-1.5"
+                  className={`sm:w-auto px-5 py-3 font-display font-black text-sm sm:text-base tracking-wider uppercase cursor-pointer flex items-center justify-center gap-1.5 ${
+                    isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                  }`}
                   onClick={() => handleUnlock(selectedChar)}
                 >
                   <Coins className="w-4 h-4" />
@@ -3372,7 +3530,9 @@ export const CharacterSelectScreen: React.FC<CharacterSelectScreenProps> = ({
             ) : (
               <button
                 type="button"
-                className="w-full py-3 rounded-xl sw-wave-cta font-display font-black italic text-lg tracking-wider uppercase cursor-pointer flex items-center justify-center gap-2"
+                className={`w-full py-3 font-display font-black italic text-lg tracking-wider uppercase cursor-pointer flex items-center justify-center gap-2 ${
+                  isLegoLive ? 'rounded-lg lego-cta-brick' : 'rounded-xl sw-wave-cta'
+                }`}
                 onClick={() => handleUnlock(selectedChar)}
               >
                 <Coins className="w-5 h-5" />
